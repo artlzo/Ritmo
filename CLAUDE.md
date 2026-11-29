@@ -1,42 +1,53 @@
-# Groove Scribe — Arturo's fork
+# Ritmo web
 
-A personal fork of Groove Scribe (drum-groove notation editor). The engine
-(playback, notation, MIDI, URL encoding) is considered **perfect and must not be
-rewritten** — all work is UI/UX. Primary real-world use: build a groove → copy
-the notation to clipboard → paste into Figma.
+> **Read `RITMO.md` first.** It maps where every part of Ritmo lives (Mac app,
+> this web app, the website, the demos, the tools) and sets the rules: one home
+> per session, never create a new folder or location without asking, anything
+> git doesn't track is disposable, and update its "Now" section at the end of
+> every session.
 
-## The app: Ritmo (root `index.html`)
+Ritmo is a new shell over the Groove Scribe engine (drum-groove notation
+editor). The engine (notation, MIDI, URL encoding) is considered **perfect and
+must not be rewritten** — all work is UI/UX. Primary real-world use: build a
+groove → copy the notation to clipboard → paste into Figma.
 
-- **Ritmo** (root `index.html`, originally vibe-coded in Dia) is *the* app — a
-  clean-slate shell wired onto the real Groove Scribe engine. All new work
-  happens here. (It used to live in `prototypes/ritmo/`; promoted to the root.)
-- **Legacy Groove Scribe** is kept at `legacy.html` for reference — the original
-  app plus the light `sidebar`-branch restyle (`css/groove_writer_orange*`,
-  `js/ui_sidebar.js`). Not actively developed.
+## Layout (no build step)
+
+- `index.html` — markup only.
+- `app/styles.css` — all styles. `app/icons.svg` — Phosphor icons used, as
+  `<svg class="ph"><use href="app/icons.svg#name"/></svg>` (sized by font-size).
+- `app/*.js` — classic scripts sharing one global scope, loaded in order:
+  `state` → `notation` → `audio` → `permutations` → `grid` → `controls` →
+  `library` → `export` → `main` (`main` calls `init()`). Top-level code in a
+  file may only use things from earlier files; functions can call anything.
+  New top-level names must not clash with the engine's globals.
+- `engine/` — Groove Scribe's `groove_utils.js`, `abc2svg-1.js`, `jsmidgen.js`,
+  byte-for-byte. `samples/` — the 17 OGG drum samples Ritmo plays.
+- The original Groove Scribe app (`legacy.html`, MIDI.js, etc.) was removed on
+  2026-11-29; it's in git history before commit `8f0f86b`.
 
 ## Path B architecture (ritmo-engine)
 
 Ritmo keeps its own shell / grid / toolbar / state / Tone.js sequencer, but
-**delegates notation, sound, and export to the engine** (`js/groove_utils.js`,
-loaded untouched alongside `abc2svg-1.js` + `jsmidgen.js`). Bridge points, all in
-the root `index.html`:
+**delegates notation, sound, and export to the engine** (`engine/groove_utils.js`,
+loaded untouched alongside `abc2svg-1.js` + `jsmidgen.js`). Bridge points:
 
-- **Notation**: `stateToGrooveUrl()` maps Ritmo's pattern → a Groove Scribe URL
+- **Notation** (`app/notation.js`): `stateToGrooveUrl()` maps Ritmo's pattern → a Groove Scribe URL
   string, then `GU.getGrooveDataFromUrlString()` → `GU.createABCFromGrooveData()`
   → `GU.renderABCtoSVG().svg` into `#notArea`. Note-letter map mirrors the
   engine's `tablatureToABCNotationPerNote` (groove_utils.js:548).
-- **Audio**: real Groove Scribe drum samples (`soundfont/NewDrumSamples/OGG/`)
+- **Audio** (`app/audio.js`): real Groove Scribe drum samples (`samples/`)
   loaded into `Tone.Players`, triggered by Ritmo's sequencer (`SAMPLE_FILES`).
 - **Playhead**: reuses the engine's `highlightNoteInABCSVGByIndex()` +
   `#abcNoteNum_<uid>_<N>` rects; `onStep` highlights `#sounding-steps-so-far`.
-- **Export**: MIDI via `GU.create_MIDIURLFromGrooveData(gd,'general_MIDI')`;
+- **Export** (`app/export.js`): MIDI via `GU.create_MIDIURLFromGrooveData(gd,'general_MIDI')`;
   copy-PNG rasterizes the engine SVG to the clipboard.
 - **Divisions**: `spm/spb` derive from `GU.calc_notes_per_measure` (triplets +
   time sigs accurate); toolbar Subdivision popover = note value × Straight/Triplets.
 - **Controls**: tempo/time-sig/subdivision/metronome live in **toolbar popovers**
   (`.tb-ctrl > [data-pop] + .pop`, `wirePopovers()/syncControls()`), not the sidebar.
-- **Permutations** (4/4 only): Ritmo's own port of the legacy generator
-  (`groove_writer.js:1631–2330`, not loaded). `permSheet()` builds one section
+- **Permutations** (4/4 only, `app/permutations.js`): Ritmo's own port of the
+  legacy generator (`groove_writer.js:1631–2330`, in git history). `permSheet()` builds one section
   per ticked group from measure 1; notation via `GU.get_top_ABC_BoilerPlate` +
   `GU.create_ABC_from_snare_HH_kick_arrays`, MIDI via `GU.MIDI_from_HH_Snare_Kick_Arrays`.
   Playback goes through `buildPlayModel()` (`PM`): the grid normally, or the
@@ -55,14 +66,13 @@ the root `index.html`:
   grid measure width); on a phone it fills the screen width. Long-press a
   cell = articulation menu.
 
-**Do not edit the engine JS** (`groove_utils.js`, `groove_writer.js`) — the whole
-premise is a new shell over the proven engine.
+**Do not edit the engine JS** (`engine/`) — the whole premise is a new shell
+over the proven engine.
 
 ## Running / previewing
 
 - Preview server: `python3 -m http.server 8765` (see `.claude/launch.json`).
 - Ritmo: **http://localhost:8765/** (must be served over HTTP; `file://` breaks).
-- Legacy: http://localhost:8765/legacy.html
 - **Playback playhead & popover animations need a *visible* browser tab** — the
   automated preview runs the tab backgrounded, where `requestAnimationFrame`
   (and thus `Tone.Draw`/`onStep`) is paused. Verify animation in a real tab.
@@ -70,8 +80,6 @@ premise is a new shell over the proven engine.
 ## Conventions
 
 - **No all-caps UI copy** — Title/sentence case only.
-- Legacy app caches hard: bump the `?v=N` query on `css/groove_writer_orange*`
-  and `js/*` links in `legacy.html` when editing them (Ritmo has no `?v=`).
 - `gh` CLI is not installed — push branches and open PRs via the GitHub web URL.
 
 ## Where the running plan lives

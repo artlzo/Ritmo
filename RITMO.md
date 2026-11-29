@@ -1,0 +1,31 @@
+# Ritmo: where everything lives
+
+One product with two apps and one website. Tools live outside the project.
+Read this first in every session, in either app.
+
+| Piece | What it's for | Where it lives | Saved in git? |
+|---|---|---|---|
+| **Ritmo Mac** | The product: song charts, sets, the groove panel, the groove library | `~/Glaze/Ritmo/sources` (open it in Glaze) | Yes, Glaze keeps its history |
+| **Ritmo Web** | The quick tool: build a groove, copy the notation, paste it into Figma. Also the engine reference (`engine/`) | `~/Desktop/Personal Projects/groove` (this repo, on GitHub) | Yes |
+| **Website** (to build) | A page showing how Ritmo works, with the animated demos | `groove/site/` (this repo) | Yes, once it exists |
+| **Demos** (temporary spot) | Two animated demos: groove to Figma, and the settings | `groove/.claude/skills/stageshow/examples/ritmo-*` | **No.** Move them into `site/` |
+| **Tools** | Skills such as Stageshow and create-canvas | Should be `~/.claude/skills`, not inside a project | Not needed |
+
+## Rules (for Arturo and for Claude)
+
+1. **One home per session.** At the start, name the home the session works in: Mac, Web or Website. Anything else that comes up goes on the Next list below, not into the code.
+2. **Never a new place.** New work goes into one of the homes above. Claude never creates a new folder, project or location without asking first.
+3. **If git doesn't track it, it's disposable.** Anything worth keeping lives in a tracked home.
+4. **Tools aren't projects.** Skills and plugins live in `~/.claude/skills`, never inside an app's folder.
+5. **Which app?** Features for rehearsals and gigs go in Mac. The quick groove-to-Figma tool is Web. If you're unsure, ask; don't guess.
+6. **End every session here.** Update Now: what changed, where it landed, and what's next.
+
+## Now
+
+Last updated 2026-11-29.
+
+- **Done.** Mac: the groove library, the measure ⋯ menu (Duplicate, Clear, Remove), and the groove editor polish. Demos: groove to Figma, and the settings (tempo, time signature, toms), both on a lavender background.
+- **Paper copy (2026-11-29).** A static HTML copy of the Mac groove editor (real engine notation, inline styles, flex only) now lives in the Paper file "Ritmo" → page "Glaze App" → artboard "Ritmo Mac — Groove editor" (real engine notation as vectors, editable grid layers).
+- **Web cleanup (2026-11-29).** The legacy Groove Scribe app and everything only it used are gone (in git history). `index.html` is split into `app/` files, the engine moved to `engine/`, the 17 samples to `samples/`, and the icons are a local sprite. Next: rename the GitHub repo and this folder to `ritmo`.
+- **Next.** Website: move the two demos out of the Stageshow folder into `site/`, then build one page.
+- **Open question.** Long term, does Ritmo Web stay a separate tool, or become just the website plus the engine?
