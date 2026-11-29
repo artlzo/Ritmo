@@ -453,9 +453,9 @@ body.view-mode .grid-outer{display:none}
 </div>
 
 <!-- GrooveScribe engine: notation rendering (abc2svg + groove_utils) -->
-<script src="js/abc2svg-1.js"></script>
-<script src="js/jsmidgen.js"></script>
-<script src="js/groove_utils.js"></script>
+<script src="engine/abc2svg-1.js"></script>
+<script src="engine/jsmidgen.js"></script>
+<script src="engine/groove_utils.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/15.3.5/Tone.min.js"></script>
 <script>
 (function(){
@@ -667,7 +667,7 @@ let audioReady=false,isPlaying=false,currentStep=-1;
 let players=null,seq;
 
 // Real GrooveScribe drum samples (per articulation) played through Ritmo's sequencer
-const SAMPLE_BASE='soundfont/NewDrumSamples/OGG/';
+const SAMPLE_BASE='samples/';
 const SAMPLE_FILES={
   hh_x:'Hi Hat Normal.ogg', hh_X:'Hi Hat Accent.ogg', hh_o:'Hi Hat Open.ogg',
   hh_cr:'Crash.ogg', hh_rd:'Ride.ogg', hh_rb:'Bell.ogg',
