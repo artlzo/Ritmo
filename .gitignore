@@ -1,10 +1,4 @@
-MIDI.js/js/MIDI/MIDI.JS.min.js
-js/groove_display.min.js
-js/groove_writer.min.js
-Lesson.css
-cordova/platforms/
-mikeLessons.html
-cordova/plugins/
+.DS_Store
 .idea/
 
 # Local-only Claude skills (installed with `npx skills add`), kept off GitHub
