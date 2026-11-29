@@ -6,9 +6,9 @@ Read this first in every session, in either app.
 | Piece | What it's for | Where it lives | Saved in git? |
 |---|---|---|---|
 | **Ritmo Mac** | The product: song charts, sets, the groove panel, the groove library | `~/Glaze/Ritmo/sources` (open it in Glaze) | Yes, Glaze keeps its history |
-| **Ritmo Web** | The quick tool: build a groove, copy the notation, paste it into Figma. Also the engine reference (`engine/`) | `~/Desktop/Personal Projects/groove` (this repo, on GitHub) | Yes |
-| **Website** (to build) | A page showing how Ritmo works, with the animated demos | `groove/site/` (this repo) | Yes, once it exists |
-| **Demos** (temporary spot) | Two animated demos: groove to Figma, and the settings | `groove/.claude/skills/stageshow/examples/ritmo-*` | **No.** Move them into `site/` |
+| **Ritmo Web** | The quick tool: build a groove, copy the notation, paste it into Figma. Also the engine reference (`engine/`) | `~/Desktop/Personal Projects/ritmo` (this repo, github.com/artlzo/ritmo) | Yes |
+| **Website** (to build) | A page showing how Ritmo works, with the animated demos | `ritmo/site/` (this repo) | Yes, once it exists |
+| **Demos** (temporary spot) | Two animated demos: groove to Figma, and the settings | `ritmo/.claude/skills/stageshow/examples/ritmo-*` | **No.** Move them into `site/` |
 | **Tools** | Skills such as Stageshow and create-canvas | Should be `~/.claude/skills`, not inside a project | Not needed |
 
 ## Rules (for Arturo and for Claude)
@@ -26,6 +26,6 @@ Last updated 2026-11-29.
 
 - **Done.** Mac: the groove library, the measure ⋯ menu (Duplicate, Clear, Remove), and the groove editor polish. Demos: groove to Figma, and the settings (tempo, time signature, toms), both on a lavender background.
 - **Paper copy (2026-11-29).** A static HTML copy of the Mac groove editor (real engine notation, inline styles, flex only) now lives in the Paper file "Ritmo" → page "Glaze App" → artboard "Ritmo Mac — Groove editor" (real engine notation as vectors, editable grid layers).
-- **Web cleanup (2026-11-29).** The legacy Groove Scribe app and everything only it used are gone (in git history). `index.html` is split into `app/` files, the engine moved to `engine/`, the 17 samples to `samples/`, and the icons are a local sprite. Next: rename the GitHub repo and this folder to `ritmo`.
+- **Web cleanup (2026-11-29).** The legacy Groove Scribe app and everything only it used are gone (in git history). `index.html` is split into `app/` files, the engine moved to `engine/`, the 17 samples to `samples/`, and the icons are a local sprite. The GitHub repo and this folder are now named `ritmo`.
 - **Next.** Website: move the two demos out of the Stageshow folder into `site/`, then build one page.
 - **Open question.** Long term, does Ritmo Web stay a separate tool, or become just the website plus the engine?
