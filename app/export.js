@@ -1,0 +1,68 @@
+// Ritmo — Export: copy link, print, download SVG, MIDI, copy as PNG.
+
+function copyLink(){
+  const enc=k=>S.pattern[k].map(v=>v||'-').join('');
+  const url=`${location.origin}${location.pathname}?ts=${S.tsNum}-${S.tsDen}&div=${S.div}&bpm=${S.bpm}&m=${S.measures}&H=${enc('hihat')}&S=${enc('snare')}&K=${enc('kick')}`;
+  navigator.clipboard.writeText(url).then(()=>{
+    const b=document.getElementById('shareBtn');b.textContent='Copied!';setTimeout(()=>b.textContent='Copy Link',1500);
+  }).catch(()=>{});
+}
+
+// The engine emits one <svg> per staff line — combine them all (stacked by y)
+// so copy/download include every measure, not just the first system. Nesting
+// the originals keeps <use href="#pclef"> etc. resolvable via the first
+// system's <defs> within the combined document.
+function combinedNotationSVG(){
+  const svgs=[...document.querySelectorAll('#notArea svg')];if(!svgs.length)return null;
+  const dims=svgs.map(s=>{const vb=s.getAttribute('viewBox').split(' ').map(Number);return{w:vb[2],h:vb[3]}});
+  const W=Math.max(...dims.map(d=>d.w)),H=dims.reduce((a,d)=>a+d.h,0);
+  let y=0,inner='';
+  svgs.forEach((s,i)=>{
+    const c=s.cloneNode(true);
+    c.setAttribute('x',0);c.setAttribute('y',y);
+    c.setAttribute('width',dims[i].w);c.setAttribute('height',dims[i].h);
+    inner+=new XMLSerializer().serializeToString(c);y+=dims[i].h;
+  });
+  return {data:'<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+inner+'</svg>',W,H};
+}
+
+function downloadSVG(){
+  const combo=combinedNotationSVG();if(!combo)return;
+  const blob=new Blob([combo.data],{type:'image/svg+xml'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=(document.getElementById('titleIn').value||'groove')+'.svg';
+  a.click();URL.revokeObjectURL(a.href);
+}
+
+// Standard MIDI file via the GrooveScribe engine (general MIDI drum map)
+function exportMIDI(){
+  try{
+    const url=permActive()?permutationMIDI():GU.create_MIDIURLFromGrooveData(GU.getGrooveDataFromUrlString(stateToGrooveUrl()),'general_MIDI');
+    const a=document.createElement('a');a.href=url;
+    a.download=(document.getElementById('titleIn').value||'groove')+'.mid';
+    a.click();
+  }catch(e){ console.error('MIDI export failed:',e); }
+}
+
+function copyPNG(){
+  const combo=combinedNotationSVG();if(!combo)return;
+  const btn=document.getElementById('copyPngBtn');
+  const scale=3;
+  const w=combo.W*scale,h=combo.H*scale;
+  const data=combo.data;
+  const img=new Image();
+  img.onload=function(){
+    const c=document.createElement('canvas');
+    c.width=w;c.height=h;
+    const ctx2=c.getContext('2d');
+    ctx2.fillStyle='#fff';ctx2.fillRect(0,0,w,h);
+    ctx2.drawImage(img,0,0,w,h);
+    c.toBlob(function(blob){
+      if(!blob)return;
+      navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(()=>{
+        btn.style.color='#2a2';setTimeout(()=>btn.style.color='',1200);
+      }).catch(()=>{});
+    },'image/png');
+  };
+  img.src='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(data)));
+}

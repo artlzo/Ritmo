@@ -1,0 +1,211 @@
+// Ritmo — Controls: buttons, toolbar popovers, time signature / subdivision / metronome, View/Edit mode.
+
+/* ═══ CONTROLS ═══ */
+function wireControls(){
+  document.getElementById('playBtn').addEventListener('click',togglePlay);
+  document.getElementById('bpmUp').addEventListener('click',()=>setBpm(S.bpm+1));
+  document.getElementById('bpmDn').addEventListener('click',()=>setBpm(S.bpm-1));
+  document.getElementById('bpmV').addEventListener('change',function(){setBpm(+this.value)});
+  document.getElementById('swingR').addEventListener('input',function(){
+    S.swing=+this.value;document.getElementById('swingV').textContent=isTriplet()?'N/A':S.swing+'%';
+    applySwing();
+  });
+  // time signature popover
+  document.getElementById('tsNumSel').addEventListener('change',function(){const v=+this.value;changeGrid(()=>{S.tsNum=v})});
+  document.getElementById('tsDenSel').addEventListener('change',function(){const v=+this.value;changeGrid(()=>{S.tsDen=v})});
+  // subdivision popover (note value × feel -> engine division)
+  document.querySelectorAll('#segNote .seg-b').forEach(b=>b.addEventListener('click',()=>{applyDivision(divFor(+b.dataset.val,valFeelFor(S.div)[1]))}));
+  document.querySelectorAll('#segFeel .seg-b').forEach(b=>b.addEventListener('click',()=>{applyDivision(divFor(valFeelFor(S.div)[0],b.dataset.feel))}));
+  // metronome popover
+  document.getElementById('metTog').addEventListener('change',function(){S.met=this.checked?metLastRate:'off';syncControls()});
+  document.querySelectorAll('#segMetRate .seg-b').forEach(b=>b.addEventListener('click',()=>{metLastRate=b.dataset.rate;S.met=b.dataset.rate;syncControls()}));
+  wirePopovers();
+  // Stickings toolbar popover: toggle + presets (incl. reverse)
+  document.getElementById('stickTog').addEventListener('change',function(){S.showStick=this.checked;syncAll()});
+  document.querySelectorAll('#pop-stick .pop-act').forEach(b=>b.addEventListener('click',()=>applySticking(b.dataset.sk)));
+  // Phone toolbar: ⋯ menu rows open the (hidden-button) Stickings / Permutations popovers
+  document.querySelectorAll('#pop-tools [data-open]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();document.querySelector(`[data-pop="${b.dataset.open}"]`).click()}));
+  // ‹ Back: from Stickings / Permutations to the ⋯ menu
+  document.querySelectorAll('.pop-back').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();document.querySelector(`[data-pop="${b.dataset.back}"]`).click()}));
+  document.getElementById('tlToms').addEventListener('change',function(){S.showToms=this.checked;syncAll()});
+  document.getElementById('tlClear').addEventListener('click',()=>{closePops(null);document.getElementById('clearBtn').click()});
+  wireGrooveControls();
+  // Permutations popover
+  document.getElementById('permTog').addEventListener('change',function(){setPermutations(this.checked)});
+  document.querySelectorAll('#segPermVoice .seg-b').forEach(b=>b.addEventListener('click',()=>{S.perm.voice=b.dataset.voice;syncAll()}));
+  document.querySelectorAll('#segPermSnare .seg-b').forEach(b=>b.addEventListener('click',()=>{S.perm.snareStyle=b.dataset.style;syncAll()}));
+  document.getElementById('permSimplify').addEventListener('change',function(){S.perm.simplify=this.checked;syncAll()});
+  // Toms: direct show/hide toggle button
+  document.getElementById('tomsBtn').addEventListener('click',()=>{S.showToms=!S.showToms;syncAll()});
+  // Score details -> notation
+  document.getElementById('titleIn').addEventListener('input',renderNotation);
+  document.getElementById('authorIn').addEventListener('input',renderNotation);
+  // Add-measure ghost button (right of the last measure)
+  document.getElementById('addMeasBtn').addEventListener('click',addMeasure);
+  // View / Edit mode switch
+  document.querySelectorAll('#modeSwitch .mode-b').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+  document.getElementById('clearBtn').addEventListener('click',()=>{pushUndo();S.pattern=makeEmpty();syncAll()});
+  document.getElementById('shareBtn').addEventListener('click',copyLink);
+  document.getElementById('printBtn').addEventListener('click',()=>window.print());
+  document.getElementById('dlBtn').addEventListener('click',downloadSVG);
+  document.getElementById('midiBtn').addEventListener('click',exportMIDI);
+  document.getElementById('copyPngBtn').addEventListener('click',copyPNG);
+
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('.ctx'))document.getElementById('ctx').style.display='none';
+    if(!e.target.closest('.g-row-lbl'))closeRowMenu();
+  });
+
+  document.addEventListener('keydown',e=>{
+    if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
+    if(e.code==='Space'){e.preventDefault();togglePlay()}
+    if(e.code==='KeyZ'&&(e.metaKey||e.ctrlKey)){e.preventDefault();undo()}
+    if(e.code==='KeyY'&&(e.metaKey||e.ctrlKey)){e.preventDefault();redo()}
+  });
+}
+
+function setBpm(v){
+  S.bpm=Math.max(40,Math.min(240,v||80));
+  const bv=document.getElementById('bpmV'); if(bv)bv.value=S.bpm;
+  const bd=document.getElementById('bpmDisp'); if(bd)bd.textContent=S.bpm;
+  if(audioReady)Tone.getTransport().bpm.value=S.bpm;
+}
+
+/* ═══ TOOLBAR POPOVER CONTROLS ═══ */
+let metLastRate='4';
+function divFor(val,feel){ return feel==='triplet' ? ({8:12,16:24,32:48})[val] : val; }
+function valFeelFor(div){ return ({8:[8,'straight'],16:[16,'straight'],32:[32,'straight'],12:[8,'triplet'],24:[16,'triplet'],48:[32,'triplet']})[div] || [16,'straight']; }
+function applyDivision(div){ if(!div||div===S.div) return; changeGrid(()=>{S.div=div}); }
+function subdivLabel(){ const vf=valFeelFor(S.div); return '1/'+vf[0]+(vf[1]==='triplet'?'T':''); }
+function isTriplet(){ return valFeelFor(S.div)[1]==='triplet'; }  // swing is a straight-feel shift; disabled for triplets (matches engine)
+function applySwing(){ if(audioReady){ Tone.getTransport().swing=isTriplet()?0:(S.swing/100); Tone.getTransport().swingSubdivision='8n'; } }
+
+function syncControls(){
+  const set=(id,fn)=>{const el=document.getElementById(id);if(el)fn(el);};
+  set('bpmDisp',el=>el.textContent=S.bpm);
+  set('bpmV',el=>el.value=S.bpm);
+  set('tsDisp',el=>el.textContent=S.tsNum+'/'+S.tsDen);
+  set('tsNumSel',el=>el.value=S.tsNum);
+  set('tsDenSel',el=>el.value=S.tsDen);
+  set('subdivDisp',el=>el.textContent=subdivLabel());
+  const vf=valFeelFor(S.div);
+  document.querySelectorAll('#segNote .seg-b').forEach(b=>b.classList.toggle('on',+b.dataset.val===vf[0]));
+  document.querySelectorAll('#segFeel .seg-b').forEach(b=>b.classList.toggle('on',b.dataset.feel===vf[1]));
+  const on=S.met!=='off';
+  set('metTog',el=>el.checked=on);
+  set('metBtn',el=>el.classList.toggle('lit',on));
+  document.querySelectorAll('#segMetRate .seg-b').forEach(b=>b.classList.toggle('on',on&&b.dataset.rate===S.met));
+  const trip=isTriplet();
+  set('swingV',el=>el.textContent=trip?'N/A':S.swing+'%');
+  set('swingR',el=>{el.value=S.swing;el.disabled=trip;});
+  set('swingRow',el=>el.classList.toggle('off',trip));
+  set('stickTog',el=>el.checked=S.showStick);
+  set('stickBtn',el=>el.classList.toggle('lit',S.showStick));
+  set('tomsBtn',el=>el.classList.toggle('lit',S.showToms));
+  // permutations
+  const perm=permActive(),ok44=is44();
+  document.body.classList.toggle('perm-on',perm);
+  set('permBtn',el=>el.classList.toggle('lit',perm));
+  set('permTog',el=>{el.checked=perm;el.disabled=!ok44;});
+  set('permNote',el=>el.textContent=ok44
+    ?'Turns measure 1 into a practice sheet: the hi-hat stays, and the kick or snare moves through every variation.'
+    :'Permutations work in 4/4 only. Switch the time signature to 4/4 to use them.');
+  set('permBody',el=>el.classList.toggle('off',!perm));
+  document.querySelectorAll('#segPermVoice .seg-b').forEach(b=>b.classList.toggle('on',b.dataset.voice===S.perm.voice));
+  document.querySelectorAll('#segPermSnare .seg-b').forEach(b=>b.classList.toggle('on',b.dataset.style===S.perm.snareStyle));
+  set('permSimplify',el=>el.checked=S.perm.simplify);
+  // phone toolbar
+  set('grooveDisp',el=>el.innerHTML=S.tsNum+'/'+S.tsDen+' · '+subdivLabel()+(on?' <svg class="ph" style="font-size:13px;vertical-align:-2px"><use href="app/icons.svg#metronome"/></svg>':''));
+  set('tlToms',el=>el.checked=S.showToms);
+  set('tlStickOn',el=>el.style.display=S.showStick?'':'none');
+  set('tlPermOn',el=>el.style.display=perm?'':'none');
+  set('toolsBtn',el=>el.classList.toggle('lit',S.showStick||perm));
+  set('permSimplifyRow',el=>el.style.display=S.perm.voice==='kick'&&!permTriplets()?'':'none');
+  set('permSnareRow',el=>el.style.display=S.perm.voice==='snare'?'':'none');
+  buildPermGroups();
+  applySwing();
+}
+
+// Turning permutations on works from measure 1 only (like the legacy app):
+// extra measures are dropped — undo brings them back.
+function setPermutations(on){
+  if(on&&!is44()) return;
+  if(on&&S.measures>1){
+    pushUndo();
+    INSTS.forEach(inst=>{S.pattern[inst.id]=S.pattern[inst.id].slice(0,spm())});
+    S.measures=1;
+  }
+  S.perm.on=on;syncAll();
+}
+// Section rows: a chip per group, plus chips for where in the beat it starts
+function buildPermGroups(){
+  const box=document.getElementById('permGroups');box.innerHTML='';
+  const trip=permTriplets();
+  PERM_GROUPS.forEach(g=>{
+    if(trip&&g.tsubs===null) return; // down/upbeats & quads don't exist in triplets
+    const subs=trip?g.tsubs:g.subs,on=S.perm.groups[g.id];
+    const row=document.createElement('div');row.className='perm-grp';
+    const chip=document.createElement('button');chip.type='button';chip.className='perm-chip'+(on?' on':'');chip.textContent=g.nm;
+    chip.addEventListener('click',()=>{S.perm.groups[g.id]=!S.perm.groups[g.id];syncAll()});
+    row.appendChild(chip);
+    if(subs.length){
+      const sw=document.createElement('div');sw.className='perm-subs'+(on?'':' off');
+      subs.forEach((lb,i)=>{
+        const b=document.createElement('button');b.type='button';b.className='perm-chip'+(S.perm.subs[g.id][i]?' on':'');b.textContent=lb;
+        b.title=g.nm+' starting on the "'+lb+'"';
+        b.addEventListener('click',()=>{S.perm.subs[g.id][i]=S.perm.subs[g.id][i]?0:1;syncAll()});
+        sw.appendChild(b);
+      });
+      row.appendChild(sw);
+    }
+    box.appendChild(row);
+  });
+}
+
+// Phone toolbar: the "4/4 · 1/16" popover reuses the real Time signature,
+// Subdivision and Metronome controls — their contents move into it on phones
+// and back to their own popovers on wider screens (listeners/IDs travel along).
+const PHONE_MQ=window.matchMedia('(max-width:600px)');
+function wireGrooveControls(){
+  ['ts','subdiv','met'].forEach(id=>{
+    const pop=document.getElementById('pop-'+id),body=document.createElement('div');body.id='pb-'+id;
+    while(pop.firstChild) body.appendChild(pop.firstChild);
+    pop.appendChild(body);
+  });
+  placeGrooveControls();
+  PHONE_MQ.addEventListener('change',placeGrooveControls);
+}
+function placeGrooveControls(){
+  ['ts','subdiv','met'].forEach(id=>{
+    const dest=PHONE_MQ.matches?document.querySelector(`#pop-groove [data-from="${id}"]`):document.getElementById('pop-'+id);
+    dest.appendChild(document.getElementById('pb-'+id));
+  });
+  closePops(null);
+}
+
+let mode='edit';
+function setMode(m){
+  mode=m;
+  document.body.classList.toggle('view-mode',m==='view');
+  document.querySelectorAll('#modeSwitch .mode-b').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  renderNotation(); // View mode hides the grid: notation re-centers instead of lining up with it
+}
+
+function closePops(except){
+  document.querySelectorAll('.pop').forEach(p=>{const id=p.id.replace('pop-','');if(id!==except)p.classList.remove('open');});
+  document.querySelectorAll('[data-pop]').forEach(b=>{if(b.dataset.pop!==except)b.classList.remove('on');});
+}
+function wirePopovers(){
+  document.querySelectorAll('[data-pop]').forEach(btn=>{
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const id=btn.dataset.pop,pop=document.getElementById('pop-'+id);
+      const willOpen=!pop.classList.contains('open');
+      closePops(willOpen?id:null);
+      pop.classList.toggle('open',willOpen);
+      btn.classList.toggle('on',willOpen);
+    });
+  });
+  document.querySelectorAll('.pop').forEach(p=>p.addEventListener('click',e=>e.stopPropagation()));
+  document.addEventListener('click',()=>closePops(null));
+}

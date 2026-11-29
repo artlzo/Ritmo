@@ -1,0 +1,121 @@
+// Ritmo — Groove state: note types, the pattern, grid math, undo/redo, measures, stickings.
+
+const NT={
+  sticking:[{id:0,ch:''},{id:'R',ch:'R'},{id:'L',ch:'L'}],
+  hihat:[{id:0,ch:'',lb:'Off'},{id:'x',ch:'×',lb:'Closed'},{id:'X',ch:'×',lb:'Accent'},{id:'o',ch:'○',lb:'Open'},{id:'cr',ch:'✦',lb:'Crash'},{id:'rd',ch:'◇',lb:'Ride'},{id:'rb',ch:'◆',lb:'Ride Bell'}],
+  tom1:[{id:0,ch:'',lb:'Off'},{id:'o',ch:'●',lb:'Normal'}],
+  snare:[{id:0,ch:'',lb:'Off'},{id:'o',ch:'●',lb:'Normal'},{id:'O',ch:'●',lb:'Accent'},{id:'g',ch:'·',lb:'Ghost'},{id:'x',ch:'×',lb:'Cross Stick'},{id:'z',ch:'z',lb:'Buzz'}],
+  tom2:[{id:0,ch:'',lb:'Off'},{id:'o',ch:'●',lb:'Normal'}],
+  kick:[{id:0,ch:'',lb:'Off'},{id:'o',ch:'●',lb:'Normal'},{id:'f',ch:'×',lb:'HH Foot'}]
+};
+const INSTS=[{id:'sticking',lb:'SK',nm:'Stickings'},{id:'hihat',lb:'HH',nm:'Hi-Hat'},{id:'tom1',lb:'T1',nm:'Hi Tom'},{id:'snare',lb:'SN',nm:'Snare'},{id:'tom2',lb:'T2',nm:'Lo Tom'},{id:'kick',lb:'KK',nm:'Kick'}];
+const CYCLE={sticking:[0,'R','L'],hihat:[0,'x','X','o'],tom1:[0,'o'],snare:[0,'o','O','g','x'],tom2:[0,'o'],kick:[0,'o','f']};
+const ROW_OPS={
+  sticking:[{lb:'All Off',fn:()=>0},{lb:'Alternate R/L',fn:i=>i%2===0?'R':'L'},{lb:'All R',fn:()=>'R'},{lb:'All L',fn:()=>'L'}],
+  hihat:[{lb:'All Off',fn:()=>0},{lb:'All On',fn:()=>'x'},{lb:'Downbeats',fn:(i,s)=>i%s===0?'x':0},{lb:'Upbeats',fn:(i,s)=>i%s!==0?'x':0}],
+  tom1:[{lb:'All Off',fn:()=>0},{lb:'All On',fn:()=>'o'}],
+  snare:[{lb:'All Off',fn:()=>0},{lb:'All Accented',fn:(_,__,v)=>v?'O':0},{lb:'All Normal',fn:(_,__,v)=>v?'o':0},{lb:'All Ghosts',fn:(_,__,v)=>v?'g':0}],
+  tom2:[{lb:'All Off',fn:()=>0},{lb:'All On',fn:()=>'o'}],
+  kick:[{lb:'All Off',fn:()=>0},{lb:'All On',fn:()=>'o'},{lb:'HH Foot On Beats',fn:(i,s)=>i%s===0?'f':0}]
+};
+
+let S={tsNum:4,tsDen:4,div:16,bpm:80,swing:0,met:'off',measures:1,showStick:false,showToms:false,pattern:{},
+  // permutations: which voice moves, which sections are on (defaults match the legacy app)
+  perm:{on:false,voice:'kick',simplify:false,snareStyle:'plain',
+    groups:{ostinato:false,singles:true,doubles:true,updown:false,triples:true,quads:false},
+    subs:{singles:[1,1,1,1],doubles:[1,1,1,1],updown:[1,1],triples:[1,1,1,1]}}};
+let undoStack=[],redoStack=[];
+
+// Tone.js subdivision per GrooveScribe division (straight + triplet)
+const TONE_SUB={8:'8n',16:'16n',32:'32n',12:'8t',24:'16t',48:'32t'};
+function spm(){return GU.calc_notes_per_measure(S.div,S.tsNum,S.tsDen)}  // steps per measure (engine-accurate, incl. triplets)
+function spb(){return spm()/S.tsNum}                                      // steps per beat
+function subLabelsFor(n){
+  if(n===2) return ['','&'];
+  if(n===4) return ['','e','&','a'];
+  if(n===3) return ['','·','·'];              // 8th triplet
+  if(n===6) return ['','·','·','·','·','·'];  // 16th triplet
+  if(n===8) return ['','·','e','·','&','·','a','·']; // 32nd
+  const a=new Array(n).fill('·'); a[0]=''; return a;
+}
+function numSteps(){return spm()*S.measures}
+function A(n){return new Array(n).fill(0)}
+function makeEmpty(){const n=numSteps();return{sticking:A(n),hihat:A(n),tom1:A(n),snare:A(n),tom2:A(n),kick:A(n)}}
+function initPattern(){
+  S.pattern=makeEmpty();
+  for(let m=0;m<S.measures;m++){
+    const o=m*spm(),s=spb();
+    for(let i=0;i<spm();i++) S.pattern.hihat[o+i]='x';
+    if(o+1*s<numSteps()) S.pattern.snare[o+1*s]='o';
+    if(o+3*s<numSteps()) S.pattern.snare[o+3*s]='o';
+    S.pattern.kick[o]='o';
+    if(o+2*s<numSteps()) S.pattern.kick[o+2*s]='o';
+  }
+}
+function clonePat(){return JSON.parse(JSON.stringify(S.pattern))}
+// History snapshots hold the grid settings too, so undoing a subdivision or
+// time-signature change restores the notes AND the grid they were written on.
+function snap(){return {p:clonePat(),div:S.div,tsNum:S.tsNum,tsDen:S.tsDen,measures:S.measures}}
+// pushUndo() is called just BEFORE a change, so the stack holds the states to go back to
+let editRev=0; // bumps on every change; tells changeGrid() whether the groove was edited since
+function pushUndo(){undoStack.push(snap());if(undoStack.length>80)undoStack.shift();redoStack=[];editRev++}
+function restoreHist(h){S.pattern=h.p;S.div=h.div;S.tsNum=h.tsNum;S.tsDen=h.tsDen;S.measures=h.measures;editRev++;syncAll()}
+function undo(){if(undoStack.length){redoStack.push(snap());restoreHist(undoStack.pop())}}
+function redo(){if(redoStack.length){undoStack.push(snap());restoreHist(redoStack.pop())}}
+
+// Changing subdivision or time signature re-places every note by its beat
+// position (beat 3's "&" stays on beat 3's "&"), measure by measure. Notes with
+// no slot on the new grid (16th "e"s on an 8th grid) are left out — but the
+// groove as you last edited it is kept as the source, so switching back (or
+// to any finer grid) brings them back, as long as you haven't edited since.
+let gridSrc=null; // {rev, div, tsNum, tsDen, p}
+function changeGrid(apply){
+  if(!gridSrc||gridSrc.rev!==editRev) gridSrc={div:S.div,tsNum:S.tsNum,tsDen:S.tsDen,p:clonePat()};
+  pushUndo();apply();
+  S.pattern=remapFrom(gridSrc);
+  gridSrc.rev=editRev; // this change itself doesn't count as an edit
+  syncAll();
+}
+function remapFrom(src){
+  const oSpm=GU.calc_notes_per_measure(src.div,src.tsNum,src.tsDen),oSpb=oSpm/src.tsNum;
+  const nSpm=spm(),nSpb=spb(),out=makeEmpty();
+  for(let m=0;m<S.measures;m++) for(let j=0;j<oSpm;j++){
+    const x=j/oSpb*nSpb,k=Math.round(x);
+    if(Math.abs(x-k)>1e-6||k>=nSpm) continue; // no slot on the new grid / beat no longer exists
+    INSTS.forEach(i=>{const v=src.p[i.id][m*oSpm+j];if(v)out[i.id][m*nSpm+k]=v});
+  }
+  return out;
+}
+function resizePattern(){
+  const n=numSteps(),s=spm();
+  INSTS.forEach(inst=>{
+    const arr=S.pattern[inst.id];
+    if(arr.length<n){const first=arr.slice(0,s);while(S.pattern[inst.id].length<n){const idx=S.pattern[inst.id].length%s;S.pattern[inst.id].push(first[idx]||0)}}
+    else if(arr.length>n) S.pattern[inst.id]=arr.slice(0,n);
+  });
+}
+// Point-and-click measure editing (no upper limit)
+function addMeasure(){
+  pushUndo();
+  const s=spm(),lastStart=(S.measures-1)*s;
+  INSTS.forEach(inst=>{const arr=S.pattern[inst.id],seg=arr.slice(lastStart,lastStart+s);for(let i=0;i<s;i++)arr.push(seg[i]||0)});
+  S.measures++;syncAll();
+}
+function removeMeasure(m){
+  if(S.measures<=1) return;
+  pushUndo();
+  const s=spm();
+  INSTS.forEach(inst=>{S.pattern[inst.id].splice(m*s,s)});
+  S.measures--;syncAll();
+}
+// Sticking presets (Alternate / All R / All L / Reverse / Clear). Any op auto-enables stickings.
+function applySticking(op){
+  pushUndo();
+  const n=numSteps(),arr=S.pattern.sticking;
+  if(op==='rev'){for(let i=0;i<n;i++){if(arr[i]==='R')arr[i]='L';else if(arr[i]==='L')arr[i]='R';}}
+  else if(op==='off'){for(let i=0;i<n;i++)arr[i]=0;}
+  else if(op==='alt'){for(let i=0;i<n;i++)arr[i]=i%2===0?'R':'L';}
+  else{for(let i=0;i<n;i++)arr[i]=op;} // 'R' or 'L'
+  if(op!=='off'){S.showStick=true;const t=document.getElementById('stickTog');if(t)t.checked=true;}
+  syncAll();
+}
