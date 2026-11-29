@@ -29,7 +29,7 @@ function buildGrid(){
     // (measure 1 has none; a lone measure can't be removed)
     if(m>0){
       const x=document.createElement('button');x.className='g-meas-x';x.type='button';
-      x.innerHTML='<i class="ph ph-x"></i>';x.title='Remove measure '+(m+1);
+      x.innerHTML='<svg class="ph"><use href="app/icons.svg#x"/></svg>';x.title='Remove measure '+(m+1);
       x.addEventListener('click',()=>removeMeasure(m));
       mg.appendChild(x);
     }

@@ -1,3 +1,5 @@
+/* Icons: SVGs from app/icons.svg, sized by font-size like the icon font they replace */
+.ph,.ph-fill{display:inline-block;width:1em;height:1em;flex-shrink:0;fill:currentColor;vertical-align:-.125em}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
   --pri:#333;--sec:#666;--mut:#999;--fnt:#ccc;
