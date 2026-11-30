@@ -4,8 +4,7 @@ A quick drum-groove editor for the web. Click notes into a step grid, hear the
 groove loop, and copy the notation as an image to paste into a design or chart.
 
 Ritmo is a new interface on top of the [Groove Scribe](https://github.com/montulli/GrooveScribe)
-engine by Lou Montulli and Mike Johnston, which does the notation, MIDI and URL
-encoding. The engine files are used unchanged.
+engine by Lou Montulli and Mike Johnston.
 
 ## Run it
 
