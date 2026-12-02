@@ -13,10 +13,151 @@
 <div class="app">
 <header class="topbar" id="topbar">
   <span class="logo">Ritmo</span>
-  <!-- View / Edit switch, centered -->
-  <div class="mode-switch" id="modeSwitch">
-    <button class="mode-b on" type="button" data-mode="edit">Edit</button>
-    <button class="mode-b" type="button" data-mode="view">View</button>
+  <!-- Toolbar: centered in the top bar (a fixed bottom bar on phones) -->
+  <div class="toolbar" id="toolbar">
+    <!-- Play -->
+    <button class="tb-btn tb-play" id="playBtn" title="Play / Pause">
+      <svg class="ph-fill" id="playIco"><use href="app/icons.svg#play-fill"/></svg>
+    </button>
+    <!-- BPM + Swing -->
+    <div class="tb-ctrl">
+      <button class="tb-txt" data-pop="bpm" title="Tempo & Swing"><b id="bpmDisp">80</b>&nbsp;BPM</button>
+      <div class="pop" id="pop-bpm">
+        <div class="pop-row">
+          <button class="pop-step" id="bpmDn" type="button">&minus;</button>
+          <input type="number" class="pop-bpm-v" id="bpmV" value="80" min="40" max="240">
+          <button class="pop-step" id="bpmUp" type="button">+</button>
+        </div>
+        <div class="pop-lbl" id="swingRow"><span>Swing</span><span id="swingV">0%</span></div>
+        <input type="range" class="rng" id="swingR" min="0" max="100" value="0">
+      </div>
+    </div>
+    <!-- Time signature + subdivision + metronome in one popover.
+         wireGrooveControls() moves the three popovers' contents in here. -->
+    <div class="tb-ctrl">
+      <button class="tb-txt" data-pop="groove" title="Time signature, subdivision &amp; metronome"><b id="grooveDisp">4/4 · 1/16</b></button>
+      <div class="pop" id="pop-groove">
+        <div class="grv-sec" data-from="ts"><span class="pop-cap">Time signature</span></div>
+        <div class="grv-sec" data-from="subdiv"></div>
+        <div class="grv-sec" data-from="met"></div>
+      </div>
+    </div>
+    <!-- Time signature -->
+    <div class="tb-ctrl m-hide">
+      <button class="tb-txt" data-pop="ts" title="Time Signature"><b id="tsDisp">4/4</b></button>
+      <div class="pop" id="pop-ts">
+        <div class="pop-ts-row">
+          <label class="pop-field"><span class="pop-cap">Beats</span>
+            <select class="sel" id="tsNumSel"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select></label>
+          <span class="pop-slash">/</span>
+          <label class="pop-field"><span class="pop-cap">Value</span>
+            <select class="sel" id="tsDenSel"><option selected>4</option><option>8</option><option>16</option></select></label>
+        </div>
+      </div>
+    </div>
+    <!-- Subdivision -->
+    <div class="tb-ctrl m-hide">
+      <button class="tb-txt" data-pop="subdiv" title="Subdivision"><b id="subdivDisp">1/16</b></button>
+      <div class="pop" id="pop-subdiv">
+        <span class="pop-cap">Subdivision</span>
+        <div class="seg" id="segNote">
+          <button class="seg-b" type="button" data-val="8">1/8</button>
+          <button class="seg-b" type="button" data-val="16">1/16</button>
+          <button class="seg-b" type="button" data-val="32">1/32</button>
+        </div>
+        <div class="seg" id="segFeel">
+          <button class="seg-b" type="button" data-feel="straight">Straight</button>
+          <button class="seg-b" type="button" data-feel="triplet">Triplets</button>
+        </div>
+      </div>
+    </div>
+    <!-- Metronome -->
+    <div class="tb-ctrl m-hide">
+      <button class="tb-btn" data-pop="met" id="metBtn" title="Metronome">
+        <svg class="ph"><use href="app/icons.svg#metronome"/></svg>
+      </button>
+      <div class="pop" id="pop-met">
+        <div class="pop-row-between"><span class="pop-cap">Metronome</span>
+          <label class="tog"><input type="checkbox" id="metTog"><span class="tog-s"></span></label></div>
+        <div class="seg" id="segMetRate">
+          <button class="seg-b" type="button" data-rate="4">4th</button>
+          <button class="seg-b" type="button" data-rate="8">8th</button>
+          <button class="seg-b" type="button" data-rate="16">16th</button>
+        </div>
+      </div>
+    </div>
+    <!-- Stickings (on phones: button hidden, popover opened from the ⋯ menu) -->
+    <div class="tb-ctrl m-ghost">
+      <button class="tb-btn" data-pop="stick" id="stickBtn" title="Stickings">
+        <svg class="ph"><use href="app/icons.svg#hand-tap"/></svg>
+      </button>
+      <div class="pop" id="pop-stick">
+        <button class="pop-back" type="button" data-back="tools"><svg class="ph"><use href="app/icons.svg#caret-left"/></svg>Back</button>
+        <div class="pop-row-between"><span class="pop-cap">Stickings</span>
+          <label class="tog"><input type="checkbox" id="stickTog"><span class="tog-s"></span></label></div>
+        <div class="pop-acts">
+          <button class="pop-act" type="button" data-sk="alt">Alternate R / L</button>
+          <button class="pop-act" type="button" data-sk="R">All R</button>
+          <button class="pop-act" type="button" data-sk="L">All L</button>
+          <button class="pop-act" type="button" data-sk="rev">Reverse R ↔ L</button>
+          <div class="pop-div"></div>
+          <button class="pop-act" type="button" data-sk="off">Clear</button>
+        </div>
+      </div>
+    </div>
+    <!-- Permutations (practice-sheet generator, 4/4 only; on phones opened from ⋯) -->
+    <div class="tb-ctrl m-ghost">
+      <button class="tb-btn" data-pop="perm" id="permBtn" title="Permutations">
+        <svg class="ph"><use href="app/icons.svg#shuffle"/></svg>
+      </button>
+      <div class="pop pop-perm" id="pop-perm">
+        <button class="pop-back" type="button" data-back="tools"><svg class="ph"><use href="app/icons.svg#caret-left"/></svg>Back</button>
+        <div class="pop-row-between"><span class="pop-cap">Permutations</span>
+          <label class="tog"><input type="checkbox" id="permTog"><span class="tog-s"></span></label></div>
+        <p class="pop-note" id="permNote">Turns measure 1 into a practice sheet: the hi-hat stays, and the kick or snare moves through every variation.</p>
+        <div class="perm-body" id="permBody">
+          <span class="pop-cap">Move</span>
+          <div class="seg" id="segPermVoice">
+            <button class="seg-b" type="button" data-voice="kick">Kick</button>
+            <button class="seg-b" type="button" data-voice="snare">Snare</button>
+          </div>
+          <div id="permGroups" style="margin-top:10px"></div>
+          <label class="perm-opt" id="permSimplifyRow"><span>Simplify multiple kicks</span>
+            <span class="tog"><input type="checkbox" id="permSimplify"><span class="tog-s"></span></span></label>
+          <div id="permSnareRow" style="margin-top:10px">
+            <span class="pop-cap">Snare</span>
+            <div class="seg" id="segPermSnare">
+              <button class="seg-b" type="button" data-style="plain">Plain</button>
+              <button class="seg-b" type="button" data-style="accent">Accents</button>
+              <button class="seg-b" type="button" data-style="diddle">Accents + diddles</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Toms (direct show/hide toggle) -->
+    <button class="tb-btn m-hide" id="tomsBtn" title="Show / hide toms"><svg class="ph"><use href="app/icons.svg#circles-three"/></svg></button>
+    <!-- Clear -->
+    <button class="tb-btn m-hide" id="clearBtn" title="Clear All">
+      <svg class="ph"><use href="app/icons.svg#trash"/></svg>
+    </button>
+    <!-- Copy PNG -->
+    <button class="tb-btn" id="copyPngBtn" title="Copy as PNG">
+      <svg class="ph"><use href="app/icons.svg#image"/></svg>
+    </button>
+    <!-- ⋯ : everything else -->
+    <div class="tb-ctrl">
+      <button class="tb-btn" data-pop="tools" id="toolsBtn" title="More"><svg class="ph"><use href="app/icons.svg#dots-three"/></svg></button>
+      <div class="pop" id="pop-tools">
+        <div class="pop-acts tl-list">
+          <button class="pop-act tl-row" type="button" data-open="stick"><span>Stickings</span><span class="tl-end"><span class="tl-on" id="tlStickOn">On</span><svg class="ph"><use href="app/icons.svg#caret-right"/></svg></span></button>
+          <button class="pop-act tl-row" type="button" data-open="perm"><span>Permutations</span><span class="tl-end"><span class="tl-on" id="tlPermOn">On</span><svg class="ph"><use href="app/icons.svg#caret-right"/></svg></span></button>
+          <label class="pop-act tl-row"><span>Toms</span><span class="tog"><input type="checkbox" id="tlToms"><span class="tog-s"></span></span></label>
+          <div class="pop-div"></div>
+          <button class="pop-act" type="button" id="tlClear">Clear all</button>
+        </div>
+      </div>
+    </div>
   </div>
   <div class="tb-actions">
     <!-- Details -->
@@ -51,159 +192,18 @@
   </div>
 </header>
 <main class="main">
-  <div class="notation-wrap" id="notWrap"><div id="notArea"></div></div>
-  <div class="grid-outer" id="gridOuter">
-    <div class="grid-wrap" id="gridWrap"></div>
-    <button class="g-meas-add" id="addMeasBtn" type="button" title="Add measure"><svg class="ph"><use href="app/icons.svg#plus"/></svg></button>
+  <!-- The desk: a gray surface that scrolls; the notation sits on a white sheet of paper -->
+  <div class="desk" id="notWrap"><div class="sheet" id="sheet"><div id="notArea"></div></div></div>
+  <!-- The dock: the grid, pinned under the desk -->
+  <div class="dock" id="dock">
+    <!-- This tab on the panel's edge folds the grid away to see the whole sheet -->
+    <button class="dock-tab" id="dockTab" type="button" title="Hide the grid to see the whole sheet"><svg class="ph" viewBox="0 0 256 256"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg><span id="dockTabLbl">Hide grid</span></button>
+    <div class="grid-outer" id="gridOuter">
+      <div class="grid-wrap" id="gridWrap"></div>
+      <button class="g-meas-add" id="addMeasBtn" type="button" title="Add measure"><svg class="ph"><use href="app/icons.svg#plus"/></svg></button>
+    </div>
   </div>
 </main>
-</div>
-
-<!-- BOTTOM TOOLBAR -->
-<div class="toolbar" id="toolbar">
-  <!-- Play -->
-  <button class="tb-btn tb-play" id="playBtn" title="Play / Pause">
-    <svg class="ph-fill" id="playIco"><use href="app/icons.svg#play-fill"/></svg>
-  </button>
-  <!-- BPM + Swing -->
-  <div class="tb-ctrl">
-    <button class="tb-txt" data-pop="bpm" title="Tempo & Swing"><b id="bpmDisp">80</b>&nbsp;BPM</button>
-    <div class="pop" id="pop-bpm">
-      <div class="pop-row">
-        <button class="pop-step" id="bpmDn" type="button">&minus;</button>
-        <input type="number" class="pop-bpm-v" id="bpmV" value="80" min="40" max="240">
-        <button class="pop-step" id="bpmUp" type="button">+</button>
-      </div>
-      <div class="pop-lbl" id="swingRow"><span>Swing</span><span id="swingV">0%</span></div>
-      <input type="range" class="rng" id="swingR" min="0" max="100" value="0">
-    </div>
-  </div>
-  <!-- Phone only: time signature + subdivision + metronome in one popover.
-       placeGrooveControls() moves the three popovers' contents in here. -->
-  <div class="tb-ctrl m-only">
-    <button class="tb-txt" data-pop="groove" title="Time signature, subdivision &amp; metronome"><b id="grooveDisp">4/4 · 1/16</b></button>
-    <div class="pop" id="pop-groove">
-      <div class="grv-sec" data-from="ts"><span class="pop-cap">Time signature</span></div>
-      <div class="grv-sec" data-from="subdiv"></div>
-      <div class="grv-sec" data-from="met"></div>
-    </div>
-  </div>
-  <!-- Time signature -->
-  <div class="tb-ctrl m-hide">
-    <button class="tb-txt" data-pop="ts" title="Time Signature"><b id="tsDisp">4/4</b></button>
-    <div class="pop" id="pop-ts">
-      <div class="pop-ts-row">
-        <label class="pop-field"><span class="pop-cap">Beats</span>
-          <select class="sel" id="tsNumSel"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select></label>
-        <span class="pop-slash">/</span>
-        <label class="pop-field"><span class="pop-cap">Value</span>
-          <select class="sel" id="tsDenSel"><option selected>4</option><option>8</option><option>16</option></select></label>
-      </div>
-    </div>
-  </div>
-  <!-- Subdivision -->
-  <div class="tb-ctrl m-hide">
-    <button class="tb-txt" data-pop="subdiv" title="Subdivision"><b id="subdivDisp">1/16</b></button>
-    <div class="pop" id="pop-subdiv">
-      <span class="pop-cap">Subdivision</span>
-      <div class="seg" id="segNote">
-        <button class="seg-b" type="button" data-val="8">1/8</button>
-        <button class="seg-b" type="button" data-val="16">1/16</button>
-        <button class="seg-b" type="button" data-val="32">1/32</button>
-      </div>
-      <div class="seg" id="segFeel">
-        <button class="seg-b" type="button" data-feel="straight">Straight</button>
-        <button class="seg-b" type="button" data-feel="triplet">Triplets</button>
-      </div>
-    </div>
-  </div>
-  <!-- Metronome -->
-  <div class="tb-ctrl m-hide">
-    <button class="tb-btn" data-pop="met" id="metBtn" title="Metronome">
-      <svg class="ph"><use href="app/icons.svg#metronome"/></svg>
-    </button>
-    <div class="pop" id="pop-met">
-      <div class="pop-row-between"><span class="pop-cap">Metronome</span>
-        <label class="tog"><input type="checkbox" id="metTog"><span class="tog-s"></span></label></div>
-      <div class="seg" id="segMetRate">
-        <button class="seg-b" type="button" data-rate="4">4th</button>
-        <button class="seg-b" type="button" data-rate="8">8th</button>
-        <button class="seg-b" type="button" data-rate="16">16th</button>
-      </div>
-    </div>
-  </div>
-  <!-- Stickings (on phones: button hidden, popover opened from the ⋯ menu) -->
-  <div class="tb-ctrl m-ghost">
-    <button class="tb-btn" data-pop="stick" id="stickBtn" title="Stickings">
-      <svg class="ph"><use href="app/icons.svg#hand-tap"/></svg>
-    </button>
-    <div class="pop" id="pop-stick">
-      <button class="pop-back" type="button" data-back="tools"><svg class="ph"><use href="app/icons.svg#caret-left"/></svg>Back</button>
-      <div class="pop-row-between"><span class="pop-cap">Stickings</span>
-        <label class="tog"><input type="checkbox" id="stickTog"><span class="tog-s"></span></label></div>
-      <div class="pop-acts">
-        <button class="pop-act" type="button" data-sk="alt">Alternate R / L</button>
-        <button class="pop-act" type="button" data-sk="R">All R</button>
-        <button class="pop-act" type="button" data-sk="L">All L</button>
-        <button class="pop-act" type="button" data-sk="rev">Reverse R ↔ L</button>
-        <div class="pop-div"></div>
-        <button class="pop-act" type="button" data-sk="off">Clear</button>
-      </div>
-    </div>
-  </div>
-  <!-- Permutations (practice-sheet generator, 4/4 only; on phones opened from ⋯) -->
-  <div class="tb-ctrl m-ghost">
-    <button class="tb-btn" data-pop="perm" id="permBtn" title="Permutations">
-      <svg class="ph"><use href="app/icons.svg#shuffle"/></svg>
-    </button>
-    <div class="pop pop-perm" id="pop-perm">
-      <button class="pop-back" type="button" data-back="tools"><svg class="ph"><use href="app/icons.svg#caret-left"/></svg>Back</button>
-      <div class="pop-row-between"><span class="pop-cap">Permutations</span>
-        <label class="tog"><input type="checkbox" id="permTog"><span class="tog-s"></span></label></div>
-      <p class="pop-note" id="permNote">Turns measure 1 into a practice sheet: the hi-hat stays, and the kick or snare moves through every variation.</p>
-      <div class="perm-body" id="permBody">
-        <span class="pop-cap">Move</span>
-        <div class="seg" id="segPermVoice">
-          <button class="seg-b" type="button" data-voice="kick">Kick</button>
-          <button class="seg-b" type="button" data-voice="snare">Snare</button>
-        </div>
-        <div id="permGroups" style="margin-top:10px"></div>
-        <label class="perm-opt" id="permSimplifyRow"><span>Simplify multiple kicks</span>
-          <span class="tog"><input type="checkbox" id="permSimplify"><span class="tog-s"></span></span></label>
-        <div id="permSnareRow" style="margin-top:10px">
-          <span class="pop-cap">Snare</span>
-          <div class="seg" id="segPermSnare">
-            <button class="seg-b" type="button" data-style="plain">Plain</button>
-            <button class="seg-b" type="button" data-style="accent">Accents</button>
-            <button class="seg-b" type="button" data-style="diddle">Accents + diddles</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <!-- Toms (direct show/hide toggle) -->
-  <button class="tb-btn m-hide" id="tomsBtn" title="Show / hide toms"><svg class="ph"><use href="app/icons.svg#circles-three"/></svg></button>
-  <!-- Clear -->
-  <button class="tb-btn m-hide" id="clearBtn" title="Clear All">
-    <svg class="ph"><use href="app/icons.svg#trash"/></svg>
-  </button>
-  <!-- Copy PNG -->
-  <button class="tb-btn" id="copyPngBtn" title="Copy as PNG">
-    <svg class="ph"><use href="app/icons.svg#image"/></svg>
-  </button>
-  <!-- Phone only: everything else -->
-  <div class="tb-ctrl m-only">
-    <button class="tb-btn" data-pop="tools" id="toolsBtn" title="More"><svg class="ph"><use href="app/icons.svg#dots-three"/></svg></button>
-    <div class="pop" id="pop-tools">
-      <div class="pop-acts tl-list">
-        <button class="pop-act tl-row" type="button" data-open="stick"><span>Stickings</span><span class="tl-end"><span class="tl-on" id="tlStickOn">On</span><svg class="ph"><use href="app/icons.svg#caret-right"/></svg></span></button>
-        <button class="pop-act tl-row" type="button" data-open="perm"><span>Permutations</span><span class="tl-end"><span class="tl-on" id="tlPermOn">On</span><svg class="ph"><use href="app/icons.svg#caret-right"/></svg></span></button>
-        <label class="pop-act tl-row"><span>Toms</span><span class="tog"><input type="checkbox" id="tlToms"><span class="tog-s"></span></span></label>
-        <div class="pop-div"></div>
-        <button class="pop-act" type="button" id="tlClear">Clear all</button>
-      </div>
-    </div>
-  </div>
 </div>
 
 <!-- GrooveScribe engine: notation rendering (abc2svg + groove_utils) -->

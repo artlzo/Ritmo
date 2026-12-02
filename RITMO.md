@@ -22,7 +22,9 @@ Read this first in every session, in either app.
 
 ## Now
 
-Last updated 2026-11-29.
+Last updated 2026-12-02.
+
+- **Branch `paper-layout` (not merged yet).** Web: the Paper "Web" page layout — gray desk, the notation on a white sheet, the grid docked in a white panel at the bottom with a "Hide grid" tab. Arturo picked layout 1 (2026-12-02): the compact toolbar (Play · BPM · "4/4 · 1/16" · Copy · ⋯) centered in the top bar on desktop, at the bottom on phones; the Edit/View switch is gone. Also: editing while playing no longer jumps back to the start. Next: merge to main.
 
 - **Done.** Mac: the groove library, the measure ⋯ menu (Duplicate, Clear, Remove), and the groove editor polish. Demos: groove to Figma, and the settings (tempo, time signature, toms), both on a lavender background.
 - **Paper copy (2026-11-29).** A static HTML copy of the Mac groove editor (real engine notation, inline styles, flex only) now lives in the Paper file "Ritmo" → page "Glaze App" → artboard "Ritmo Mac — Groove editor" (real engine notation as vectors, editable grid layers).

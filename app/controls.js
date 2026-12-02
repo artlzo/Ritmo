@@ -1,4 +1,4 @@
-// Ritmo — Controls: buttons, toolbar popovers, time signature / subdivision / metronome, View/Edit mode.
+// Ritmo — Controls: buttons, toolbar popovers, time signature / subdivision / metronome, the grid tab.
 
 /* ═══ CONTROLS ═══ */
 function wireControls(){
@@ -42,8 +42,8 @@ function wireControls(){
   document.getElementById('authorIn').addEventListener('input',renderNotation);
   // Add-measure ghost button (right of the last measure)
   document.getElementById('addMeasBtn').addEventListener('click',addMeasure);
-  // View / Edit mode switch
-  document.querySelectorAll('#modeSwitch .mode-b').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+  // Grid panel tab: fold the grid away / bring it back
+  document.getElementById('dockTab').addEventListener('click',()=>setGridHidden(!gridHidden));
   document.getElementById('clearBtn').addEventListener('click',()=>{pushUndo();S.pattern=makeEmpty();syncAll()});
   document.getElementById('shareBtn').addEventListener('click',copyLink);
   document.getElementById('printBtn').addEventListener('click',()=>window.print());
@@ -162,33 +162,23 @@ function buildPermGroups(){
   });
 }
 
-// Phone toolbar: the "4/4 · 1/16" popover reuses the real Time signature,
-// Subdivision and Metronome controls — their contents move into it on phones
-// and back to their own popovers on wider screens (listeners/IDs travel along).
-const PHONE_MQ=window.matchMedia('(max-width:600px)');
+// The "4/4 · 1/16" popover reuses the real Time signature, Subdivision and
+// Metronome controls: their contents move into it (listeners/IDs travel along).
 function wireGrooveControls(){
   ['ts','subdiv','met'].forEach(id=>{
-    const pop=document.getElementById('pop-'+id),body=document.createElement('div');body.id='pb-'+id;
-    while(pop.firstChild) body.appendChild(pop.firstChild);
-    pop.appendChild(body);
+    const pop=document.getElementById('pop-'+id),dest=document.querySelector(`#pop-groove [data-from="${id}"]`);
+    while(pop.firstChild) dest.appendChild(pop.firstChild);
   });
-  placeGrooveControls();
-  PHONE_MQ.addEventListener('change',placeGrooveControls);
-}
-function placeGrooveControls(){
-  ['ts','subdiv','met'].forEach(id=>{
-    const dest=PHONE_MQ.matches?document.querySelector(`#pop-groove [data-from="${id}"]`):document.getElementById('pop-'+id);
-    dest.appendChild(document.getElementById('pb-'+id));
-  });
-  closePops(null);
 }
 
-let mode='edit';
-function setMode(m){
-  mode=m;
-  document.body.classList.toggle('view-mode',m==='view');
-  document.querySelectorAll('#modeSwitch .mode-b').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
-  renderNotation(); // View mode hides the grid: notation re-centers instead of lining up with it
+// The "Hide grid" tab. It only folds the panel away: the grid stays laid out (just clipped to 0 height), so gridGeom() still
+// measures it and the notation doesn't re-render or move.
+let gridHidden=false;
+function setGridHidden(h){
+  gridHidden=h;
+  document.body.classList.toggle('grid-hidden',h);
+  document.getElementById('dockTabLbl').textContent=h?'Show grid':'Hide grid';
+  document.getElementById('dockTab').title=h?'Show the grid to edit':'Hide the grid to see the whole sheet';
 }
 
 function closePops(except){
