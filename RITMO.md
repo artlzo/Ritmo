@@ -24,7 +24,7 @@ Read this first in every session, in either app.
 
 Last updated 2026-12-02.
 
-- **First-run onboarding (merged to main 2026-12-02).** Web: 3 coach marks on the real controls for first-time visitors (write the groove, hear it, copy it and paste it anywhere you write music; no Figma mention). Shown once (`localStorage` `ritmo.onboarded`); `?onboarding` shows it again. Arturo picked coach marks over a carousel and a single card.
+- **First-run onboarding (merged to main 2026-12-02).** Web: a centered welcome card, then 3 coach marks on the real controls for first-time visitors (write the groove, hear it, copy it and paste it anywhere you write music; no Figma mention). Shown once (`localStorage` `ritmo.onboarded`); `?onboarding` shows it again. Arturo picked coach marks over a carousel and a single card.
 - **New web layout (merged to main 2026-12-02).** Web: the Paper "Web" page layout — gray desk, the notation on a white sheet, the grid docked in a white panel at the bottom with a "Hide grid" tab. Arturo picked layout 1 (2026-12-02): the compact toolbar (Play · BPM · "4/4 · 1/16" · Copy · ⋯) centered in the top bar on desktop, at the bottom on phones; the Edit/View switch is gone. Also: editing while playing no longer jumps back to the start.
 
 - **Done.** Mac: the groove library, the measure ⋯ menu (Duplicate, Clear, Remove), and the groove editor polish. Demos: groove to Figma, and the settings (tempo, time signature, toms), both on a lavender background.

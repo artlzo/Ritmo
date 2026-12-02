@@ -269,12 +269,19 @@ body.grid-hidden .grid-outer{height:0;overflow:hidden}
   .sheet svg{width:100%!important}
 }
 
-/* ─── ONBOARDING ─── first-run coach marks (app/onboarding.js):
-   the spot rings the real controls and dims the rest, the card sits beside them */
+/* ─── ONBOARDING ─── first-run welcome + coach marks (app/onboarding.js):
+   the spot rings the real controls and dims the rest, the card sits beside them.
+   On the welcome card the spot is a point in the middle, so the whole page is dimmed. */
 .ob{position:fixed;inset:0;z-index:1000;animation:ob-fade .18s ease-out}
-.ob-spot{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(20,20,20,.32);transition:all .25s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.ob-spot{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(20,20,20,.32);pointer-events:none}
 .ob-card{position:fixed;width:min(300px,calc(100vw - 24px));padding:18px;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.06);animation:ob-rise .22s cubic-bezier(.2,.8,.2,1)}
-.ob-eyebrow{display:block;margin-bottom:6px;font-size:11px;color:var(--mut)}
+/* once it's open, the spot and the card glide from step to step */
+.ob-live .ob-spot{transition:left .45s,top .45s,width .45s,height .45s;transition-timing-function:cubic-bezier(.65,0,.35,1)}
+.ob-live .ob-card{transition:left .45s,top .45s,width .3s;transition-timing-function:cubic-bezier(.65,0,.35,1)}
+.ob-inner{animation:ob-fade .3s ease-out}
+.ob-welcome{width:min(340px,calc(100vw - 24px));padding:24px}
+.ob-welcome .ob-title{font-size:18px}
+.ob-welcome .ob-foot{margin-top:20px}
 .ob-title{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--pri);margin-bottom:6px}
 .ob-text{font-size:13px;line-height:1.5;color:var(--sec)}
 .ob-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
