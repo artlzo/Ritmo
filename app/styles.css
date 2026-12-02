@@ -18,7 +18,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,s
 .tb-actions{margin-left:auto;display:flex;align-items:center;gap:2px}
 .topbtn{width:36px;height:36px;border:none;background:transparent;border-radius:var(--r);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--sec);transition:background .12s,color .12s}
 .topbtn:hover,.topbtn.on{background:var(--bg-c);color:var(--pri)}
-.topbtn .ph{font-size:19px;line-height:1}
+.topbtn .ph{font-size:22px;line-height:1} /* same icon size as the toolbar */
 /* top-bar popovers open downward, right-aligned.
    .pop.pop-tr (not .pop-tr): must outrank the later .pop base rule, whose
    bottom:calc(100%+12px) would otherwise combine with our top and collapse
@@ -70,7 +70,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,s
 }
 .tb-btn:hover{background:var(--bg-c);color:var(--pri)}
 .tb-btn:active{transform:scale(.95)}
-.tb-btn .ph{font-size:24px;line-height:1;flex-shrink:0}
+.tb-btn .ph{font-size:22px;line-height:1;flex-shrink:0}
 .tb-btn.tb-play{background:var(--pri);color:#fff;width:40px}
 .tb-btn.tb-play:hover{background:#444}
 .tb-btn.tb-play.on{background:var(--sec)}
@@ -83,12 +83,12 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,s
 .tb-txt b{color:var(--pri);font-weight:500}
 /* same-width digits: stepping the tempo (80 → 81 → 88) doesn't nudge the centered toolbar */
 .tb-txt{font-variant-numeric:tabular-nums}
-/* even rhythm: icons sit 6px inside their 36px buttons, so text gets the same
-   6px inset, and Play (a filled button, its edge shows) gets 6px extra —
-   every visible gap in the toolbar is then 24px */
+/* even rhythm: icons sit 7px inside their 36px buttons, so text gets the same
+   7px inset, and Play (a filled button, its edge shows) gets 7px extra —
+   every visible gap in the toolbar is then 26px */
 @media(min-width:901px){
-  .toolbar .tb-txt{padding:0 6px}
-  .toolbar .tb-play{margin-right:6px}
+  .toolbar .tb-txt{padding:0 7px}
+  .toolbar .tb-play{margin-right:7px}
 }
 .tb-txt:hover,.tb-txt.on{background:var(--bg-c)}
 .tb-btn.lit{color:var(--pri);background:var(--bg-c)}
@@ -162,15 +162,15 @@ body.perm-on .g-meas-add{visibility:hidden} /* keeps its space, so the grid stay
 .sheet svg{display:block;margin:0 auto;height:auto;max-width:100%}
 
 /* the dock: white panel pinned at the bottom, grid centered in it */
-.dock{flex-shrink:0;display:flex;justify-content:center;padding:18px 24px 30px;background:#fff;border-top:1px solid rgba(0,0,0,.1);box-shadow:0 -1px 3px rgba(0,0,0,.03);position:relative;z-index:20}
-/* the tab hanging on the dock's top edge: folds the grid away / brings it back */
-.dock-tab{display:flex;position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:-1px;align-items:center;gap:6px;height:28px;padding:0 12px 0 10px;border:1px solid rgba(0,0,0,.14);border-bottom:none;border-radius:8px 8px 0 0;background:#fff;font-family:inherit;font-weight:500;font-size:11px;color:var(--sec);cursor:pointer;box-shadow:0 -3px 8px rgba(0,0,0,.07);transition:color .12s}
-/* white tab on a white sheet: the shadow above is what separates them */
+.dock{flex-shrink:0;display:flex;justify-content:center;padding:18px 24px 30px;background:#fff;border-top:1px solid #e6e6e6;box-shadow:0 -1px 3px rgba(0,0,0,.03);position:relative;z-index:20}
+/* the Hide/Show grid button floats just above the dock's edge, centered.
+   Centered without a transform so its edges stay on whole pixels. */
+.dock-tab{display:flex;position:absolute;left:0;right:0;bottom:calc(100% + 12px);width:max-content;margin:0 auto;align-items:center;gap:6px;height:30px;padding:0 14px 0 11px;border:1px solid #e6e6e6;border-radius:15px;background:#fff;font-family:inherit;font-weight:500;font-size:11px;color:var(--sec);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);transition:color .12s}
 .dock-tab:hover{color:var(--pri)}
 .dock-tab .ph{font-size:13px;transition:transform .15s}
 body.grid-hidden .dock-tab .ph{transform:rotate(180deg)}
 /* folded: still laid out (0 height, clipped) so the staff keeps its size and place */
-body.grid-hidden .dock{padding:0;box-shadow:none}
+body.grid-hidden .dock{padding:0;box-shadow:none;border-top-color:transparent}
 body.grid-hidden .grid-outer{height:0;overflow:hidden}
 #notArea .abcr.highlighted{fill:rgba(45,140,90,.22)!important;transition:fill .04s}
 
@@ -245,7 +245,7 @@ body.grid-hidden .grid-outer{height:0;overflow:hidden}
   .dock{justify-content:flex-start;padding:12px 14px calc(70px + env(safe-area-inset-bottom))}
   /* folded: the dock keeps the bottom toolbar's height, so the toolbar
      always sits inside the dock's white and the dock's top edge is the only edge */
-  body.grid-hidden .dock{padding:0 0 calc(49px + env(safe-area-inset-bottom))}
+  body.grid-hidden .dock{padding:0 0 calc(49px + env(safe-area-inset-bottom));border-top-color:#e6e6e6}
   .grid-outer{width:100%}
   .grid-wrap{overflow-x:auto;width:100%;padding-bottom:8px;-webkit-overflow-scrolling:touch}
   .toolbar{
@@ -253,10 +253,8 @@ body.grid-hidden .grid-outer{height:0;overflow:hidden}
     transform:none;border-radius:0;
     border:none; /* no edge of its own: it sits in the dock, whose top edge is the one line */
     padding:6px 8px calc(6px + env(safe-area-inset-bottom));justify-content:center;
-    gap:4px;
   }
   .tb-btn{min-width:34px;padding:0 4px}
-  .tb-btn .ph{font-size:22px}
   .tb-txt{padding:0 6px}
   /* toolbar popovers: centered over the screen instead of over their button,
      so the ones near the edges don't get cut off */
