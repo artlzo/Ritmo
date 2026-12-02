@@ -55,9 +55,14 @@ loaded untouched alongside `abc2svg-1.js` + `jsmidgen.js`). Bridge points:
 - **Playback never changes mode** — Arturo edits while it loops (he rejected
   auto-switching to View). The notation is its own scroll area (`#notWrap`)
   and follows the playing line via `followNotation()`; the grid never auto-scrolls.
-- **Phone toolbar (≤600px)**: Play · BPM · "4/4 · 1/16" (`#pop-groove`, which
-  re-hosts the `#pb-ts/#pb-subdiv/#pb-met` bodies via `placeGrooveControls()`)
-  · Copy · ⋯ (`#pop-tools`: stickings/permutations/toms/clear; those popovers get a ‹ Back button).
+- **Toolbar** (one design at every width): Play · BPM · "4/4 · 1/16" (`#pop-groove`,
+  which `wireGrooveControls()` fills with the time-signature/subdivision/metronome
+  controls) · Copy · ⋯ (`#pop-tools`: stickings/permutations/toms/clear; those
+  popovers get a ‹ Back button). Centered in the top bar on desktop, a fixed
+  bottom bar at ≤900px. No Edit/View switch: the "Hide grid" tab on the dock
+  folds the grid away (`setGridHidden()`, no re-render, so the staff doesn't move).
+- **Edits while playing** go through `recreateSeq()`, which hands over to the new
+  sequence on the next step at the same spot in the bar — never restart from 0.
 - **Layout**: the grid is ALWAYS one line (all measures side by side) and
   scrolls sideways inside `.grid-wrap`, with sticky row labels — never stack
   it (Arturo rejected a stacked phone grid). The notation DOES stack (1–2

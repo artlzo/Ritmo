@@ -71,21 +71,37 @@ function buildPlayModel(){
 }
 function refreshPlayModel(){ if(PM) PM=buildPlayModel(); } // same length -> the running sequence picks it up
 
+// Rebuilds the sequence after a change (measures, time signature, subdivision,
+// toms…). While playing it carries on from where it was instead of jumping back
+// to the start: the new sequence takes over on the beat right after the last
+// step the old one already scheduled, at the same spot in the bar.
+let seqLast=null; // {time, step} of the last step the running sequence scheduled
 function recreateSeq(){
   if(!audioReady) return;
-  const was=isPlaying;
-  if(isPlaying){Tone.getTransport().stop();if(seq)seq.stop();isPlaying=false}
-  if(seq)seq.dispose();
+  const T=Tone.getTransport(),old=seq,oldPM=PM,last=isPlaying?seqLast:null;
   PM=buildPlayModel();
   const steps=Array.from({length:PM.len},(_,i)=>i);
   seq=new Tone.Sequence((time,step)=>{
+    seqLast={time,step};
     INSTS.forEach(inst=>{if(inst.id==='sticking')return;if(!S.showToms&&(inst.id==='tom1'||inst.id==='tom2'))return;trig(inst.id,PM.v[inst.id][step],time)});
     trigMet(step,time);
     if(Tone.Draw&&Tone.Draw.schedule) Tone.Draw.schedule(()=>onStep(step),time);
     else requestAnimationFrame(()=>onStep(step));
   },steps,PM.sub);
   seq.loop=true;
-  if(was){seq.start(0);Tone.getTransport().start('+0.05');isPlaying=true}
+  if(old) old.dispose(); // its next step hasn't been scheduled yet, so nothing plays twice
+  if(!isPlaying) return;
+  if(last&&oldPM){
+    const oT=Tone.Time(oldPM.sub).toTicks(),nT=Tone.Time(PM.sub).toTicks();
+    const pos=(last.step+1)*oT;                  // where in the loop the old one was headed
+    let idx=Math.ceil(pos/nT-1e-6);              // the first new step at or after that spot
+    const at=T.getTicksAtTime(last.time)+oT+(idx*nT-pos);
+    idx%=PM.len;                                 // past the end (measure removed) → from the top
+    seq.start(Math.round(at)+'i',idx);
+  } else {
+    // nothing scheduled yet (just pressed Play): start over cleanly
+    T.stop();seq.start(0);T.start('+0.05');
+  }
 }
 
 function soundsAt(j){
@@ -128,14 +144,14 @@ function followNotation(){
 async function togglePlay(){
   initAudio();await Tone.start();
   if(isPlaying){
-    Tone.getTransport().stop();seq.stop();isPlaying=false;currentStep=-1;followLine=null;
+    Tone.getTransport().stop();seq.stop();isPlaying=false;currentStep=-1;followLine=null;seqLast=null;
     document.querySelectorAll('.cell.phead').forEach(c=>c.classList.remove('phead'));
     renderNotation();
     document.getElementById('notWrap').scrollTop=0;
   } else {
     document.getElementById('notWrap').scrollTop=0;
     if(!seq) recreateSeq();
-    seq.start(0);Tone.getTransport().start('+0.05');isPlaying=true;
+    seqLast=null;seq.start(0);Tone.getTransport().start('+0.05');isPlaying=true;
   }
   renderPlayBtn();
 }

@@ -26,31 +26,38 @@ function stateToGrooveUrl(){
 // measures per line, so the widest line has min(measures, mpl) measures.
 // The engine's SVG comes out exactly renderWidth CSS px wide, so render at the
 // size we want to show — no browser rescaling, which kept shrinking the music.
-// Desktop (grid on one line): the staff lines up with the grid under it — it
-// starts at the first cell and a measure of staff is as wide as a measure of
-// cells (see gridGeom / alignNotation). Otherwise (phone, View mode) a measure
-// gets at least 600px (more for 32nds), capped at the container width.
+// Desktop (grid on one line): a measure of staff is as wide as a measure of
+// cells, and both the sheet and the grid are centered, so the staff sits over
+// the grid (see gridGeom). Otherwise (phone) a measure gets at least
+// 600px (more for 32nds), capped at the width the sheet of paper can take.
 const MEASURE_PX=600;
-function notationAvail(){return Math.min(1200,mainInnerWidth())||MEASURE_PX+40} // .notation-wrap max-width
+// Widest the music can be: the desk's width minus its padding and the sheet's.
+function notationAvail(){
+  const d=document.getElementById('notWrap'),sh=document.getElementById('sheet');
+  const dc=getComputedStyle(d),sc=getComputedStyle(sh);
+  const w=d.clientWidth-parseFloat(dc.paddingLeft)-parseFloat(dc.paddingRight)-parseFloat(sc.paddingLeft)-parseFloat(sc.paddingRight);
+  return Math.min(1400,w)||MEASURE_PX+40;
+}
 // Two measures per line? When lined up with the grid: if two grid measures fit
-// on screen (the staff then matches the grid's first two measures). Otherwise
-// the usual readable-width rule.
-function twoPerLine(g){return g?g.left+gridLineWidth(g,2)<=g.right+1:40+2*480<=notationAvail()}
+// on the sheet AND in the dock next to the row labels and ＋ (88px), so the
+// grid stays centered and the staff matches its first two measures.
+// Otherwise the usual readable-width rule.
+function twoPerLine(g){return g?gridLineWidth(g,2)<=Math.min(notationAvail(),g.right-g.dockLeft-88)+1:40+2*480<=notationAvail()}
 // Where the grid's cells sit: left edge of the first cell, width of one
 // measure of cells, gap between measures. null when there's nothing to line
-// up with: View mode (no grid), or a phone, where one measure of cells is
+// up with: a phone, where one measure of cells is
 // wider than the screen — the notation then fills the screen width instead.
 function gridGeom(){
-  if(document.body.classList.contains('view-mode')) return null;
   const row=document.querySelector('#gridWrap .g-row');if(!row) return null;
   const bt=row.querySelectorAll('.g-beat'),n=S.tsNum;if(bt.length<n) return null;
   const gw=document.getElementById('gridWrap'),sl=gw.scrollLeft;
   const a=bt[0].getBoundingClientRect(),b=bt[n-1].getBoundingClientRect();
-  const m=document.querySelector('.main'),right=m.getBoundingClientRect().right-parseFloat(getComputedStyle(m).paddingRight);
+  const d=document.getElementById('dock'),dr=d.getBoundingClientRect(),dc=getComputedStyle(d);
+  const right=dr.right-parseFloat(dc.paddingRight),dockLeft=dr.left+parseFloat(dc.paddingLeft);
   if(b.right+sl>right+1) return null; // first measure doesn't fit on screen
-  return {left:a.left+sl,measW:b.right-a.left,
+  return {left:a.left+sl,measW:b.right-a.left,dockLeft,
     sep:bt.length>n?bt[n].getBoundingClientRect().left-b.right:32,
-    right,                                        // right edge of the page content
+    right,                                        // right edge of the dock's content
     scrolls:gw.scrollWidth>gw.clientWidth+1}; // grid wider than the screen (several measures)
 }
 function gridLineWidth(g,k){return k*g.measW+(k-1)*g.sep}
@@ -60,21 +67,13 @@ function notationWidth(){
   const perMeasure=Math.max(MEASURE_PX,spm()*24);
   return Math.max(280,Math.min(notationAvail(),40+measuresOnLine*perMeasure));
 }
-// Pin the notation's left edge to the grid's first cell, so its measures sit
-// over the grid's. Exception: when the grid scrolls (several measures) and the
-// notation is one measure per line, center it on the page instead.
+// The sheet sizes itself around the music and is centered on the desk, and
+// the grid is centered in the dock (labels on the left, ＋ on the right, same
+// width), so a staff as wide as the grid's measures lands right over them.
+// Nothing to position by hand any more; this just clears what older builds set.
 function alignNotation(){
-  const w=document.getElementById('notWrap'),g=gridGeom();
-  if(!g){w.style.width=w.style.marginLeft=w.style.alignSelf=w.style.maxWidth='';return}
-  w.style.maxWidth='none'; // two grid measures can be wider than the default 1200px cap
-  // as wide as what was rendered (normal score or permutation sheet)
-  const svgW=[...w.querySelectorAll('svg')].reduce((mx,sv)=>Math.max(mx,sv.width.baseVal.value),0);
-  w.style.width=Math.round(svgW)+'px';
-  // one measure per line under a scrolling grid: center it (pinned left it looks shifted)
-  if(g.scrolls&&!(spm()<32&&twoPerLine(g))){w.style.alignSelf='center';w.style.marginLeft='';return}
-  const m=document.querySelector('.main'),ml=m.getBoundingClientRect().left+parseFloat(getComputedStyle(m).paddingLeft);
-  w.style.alignSelf='flex-start';
-  w.style.marginLeft=Math.round(g.left-ml)+'px';
+  const w=document.getElementById('notWrap');
+  w.style.width=w.style.marginLeft=w.style.alignSelf=w.style.maxWidth='';
 }
 
 /* ═══ NOTATION — engine ABC → SVG ═══ */
