@@ -36,7 +36,8 @@ function notationAvail(){
   const d=document.getElementById('notWrap'),sh=document.getElementById('sheet');
   const dc=getComputedStyle(d),sc=getComputedStyle(sh);
   const w=d.clientWidth-parseFloat(dc.paddingLeft)-parseFloat(dc.paddingRight)-parseFloat(sc.paddingLeft)-parseFloat(sc.paddingRight);
-  return Math.min(1400,w)||MEASURE_PX+40;
+  const sheetMax=800-parseFloat(sc.paddingLeft)-parseFloat(sc.paddingRight); // the sheet is at most 800px wide
+  return Math.min(1400,w,sheetMax)||MEASURE_PX+40;
 }
 // Two measures per line? When lined up with the grid: if two grid measures fit
 // on the sheet AND in the dock next to the row labels and ＋ (88px), so the
@@ -63,7 +64,7 @@ function gridGeom(){
 function gridLineWidth(g,k){return k*g.measW+(k-1)*g.sep}
 function notationWidth(){
   const measuresOnLine=Math.min(S.measures,measuresPerLine()),g=gridGeom();
-  if(g) return Math.round(gridLineWidth(g,measuresOnLine));
+  if(g) return Math.round(Math.min(gridLineWidth(g,measuresOnLine),notationAvail()));
   const perMeasure=Math.max(MEASURE_PX,spm()*24);
   return Math.max(280,Math.min(notationAvail(),40+measuresOnLine*perMeasure));
 }

@@ -204,7 +204,7 @@ body.perm-on .g-meas-add{visibility:hidden} /* keeps its space, so the grid stay
    Both gutters reserved so the sheet stays centered on the same axis as the grid. */
 .desk{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;padding:48px 24px 0;background:var(--desk);overflow:auto;scrollbar-gutter:stable both-edges;-webkit-overflow-scrolling:touch}
 /* the sheet: as wide as the music (at least a page), runs down under the dock */
-.sheet{flex:1 0 auto;width:fit-content;min-width:min(800px,100%);max-width:100%;padding:64px 76px 80px;background:#fff;box-shadow:var(--sh-sheet)} /* always white paper, in both themes */
+.sheet{flex:1 0 auto;width:min(800px,100%);padding:64px 76px 80px;background:#fff;box-shadow:var(--sh-sheet)} /* always white paper, in both themes */
 /* abc2svg emits one <svg> per staff line — stack them (side by side puts a clef mid-line) */
 .sheet svg{display:block;margin:0 auto;height:auto;max-width:100%}
 
@@ -290,23 +290,30 @@ body.grid-hidden .grid-outer{height:0;overflow:hidden}
   .topbar{padding:0 12px}
   .desk{padding:12px 8px 0}
   .sheet{min-width:0;width:100%;padding:24px 12px 40px}
-  .dock{justify-content:flex-start;padding:14px 14px calc(70px + env(safe-area-inset-bottom))}
+  /* --tbh: the bottom toolbar's height (14 + 36 + 14, or the home-indicator inset below when bigger) */
+  :root{--tb-pb:max(14px,env(safe-area-inset-bottom));--tbh:calc(50px + var(--tb-pb))}
+  .dock{justify-content:flex-start;padding:14px 14px calc(var(--tbh) - 6px)}
   /* folded: the dock keeps the bottom toolbar's height, so the toolbar
      always sits inside the dock's white and the dock's top edge is the only edge */
-  body.grid-hidden .dock{padding:0 0 calc(49px + env(safe-area-inset-bottom));border-top-color:var(--brd)}
+  body.grid-hidden .dock{padding:0 0 var(--tbh);border-top-color:var(--brd)}
   .grid-outer{width:100%}
   .grid-wrap{overflow-x:auto;width:100%;padding-bottom:8px;-webkit-overflow-scrolling:touch}
   .toolbar{
     position:fixed;bottom:0;left:0;right:0;
     transform:none;border-radius:0;
     border:none; /* no edge of its own: it sits in the dock, whose top edge is the one line */
-    padding:6px 8px calc(6px + env(safe-area-inset-bottom));justify-content:center;
+    padding:14px 8px var(--tb-pb);justify-content:center;
   }
   .tb-btn{min-width:34px;padding:0 4px}
   .tb-txt{padding:0 6px}
   /* toolbar popovers: centered over the screen instead of over their button,
      so the ones near the edges don't get cut off */
-  .toolbar .pop{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(62px + env(safe-area-inset-bottom));width:min(320px,calc(100vw - 24px));min-width:0}
+  .toolbar .pop{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tbh) + 8px);width:min(320px,calc(100vw - 24px));min-width:0}
+  /* top-bar popovers (details, export, ⋯): a centered card under the top bar */
+  .tb-actions .pop.pop-tr{position:fixed;top:68px;left:50%;right:auto;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));min-width:0}
+  /* iPhone zooms into any field under 16px when you tap it */
+  .meta-in,.sel{font-size:16px}
+  .sel{height:38px}
 }
 
 @media print{

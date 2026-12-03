@@ -69,8 +69,8 @@ loaded untouched alongside `abc2svg-1.js` + `jsmidgen.js`). Bridge points:
   sequence on the next step at the same spot in the bar — never restart from 0.
 - **Layout**: the grid is ALWAYS one line (all measures side by side) and
   scrolls sideways inside `.grid-wrap`, with sticky row labels — never stack
-  it (Arturo rejected a stacked phone grid). The notation DOES stack (1–2
-  measures per line). On desktop the staff lines up with the grid
+  it (Arturo rejected a stacked phone grid). The notation DOES stack (the sheet
+  is at most 800px wide, so in practice 1 measure per line). On desktop the staff lines up with the grid
   (`gridGeom()`/`alignNotation()`: starts at the first cell, measure width =
   grid measure width); on a phone it fills the screen width. Long-press a
   cell = articulation menu.
