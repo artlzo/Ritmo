@@ -108,6 +108,13 @@ function joinMeasureLines(abc,mpl){
   }
   return lines.join('\n');
 }
+// The engine sets the title close over the first staff (the beams almost touch
+// it). With a title, give the music more room below the header: a %%musicspace
+// just before K: (the end of the header) wins over any the engine set earlier.
+function titleSpace(abc){
+  if(!/^T: *\S/m.test(abc)) return abc;
+  return abc.replace(/^K:/m,'%%musicspace 36px\nK:');
+}
 function renderNotation(){
   try{
     let abc;
@@ -116,6 +123,7 @@ function renderNotation(){
       abc=GU.createABCFromGrooveData(GU.getGrooveDataFromUrlString(stateToGrooveUrl()),notationWidth());
       abc=joinMeasureLines(abc,measuresPerLine());
     }
+    abc=titleSpace(abc);
     document.getElementById('notArea').innerHTML=GU.renderABCtoSVG(abc).svg;
     alignNotation();
   }catch(e){document.getElementById('notArea').innerHTML='<div style="color:#b00;padding:8px;font-size:12px">notation error: '+(e&&e.message||e)+'</div>';}

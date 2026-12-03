@@ -24,12 +24,15 @@ function buildGrid(){
       for(let sub=0;sub<s2;sub++){const sp=document.createElement('span');sp.className=sub===0?'g-bn':'g-sd';sp.textContent=sub===0?''+(b+1):subdivLabels[sub];g.appendChild(sp)}
       mg.appendChild(g);
     }
-    // boundary ✕ — sits in the gap before measure m and removes THAT measure,
-    // so the control always belongs to the measure it visually precedes
-    // (measure 1 has none; a lone measure can't be removed)
-    if(m>0){
+    // ✕ at the measure's top-right corner removes that measure (a lone measure
+    // can't be removed). Hovering it fades the measure's cells: what will go.
+    if(S.measures>1){
       const x=document.createElement('button');x.className='g-meas-x';x.type='button';
       x.innerHTML='<svg class="ph"><use href="app/icons.svg#x"/></svg>';x.title='Remove measure '+(m+1);
+      x.setAttribute('aria-label','Remove measure '+(m+1));
+      const pre=on=>wrap.querySelectorAll('.cell').forEach(c=>{const st=+c.dataset.step;if(st>=m*spm()&&st<(m+1)*spm())c.classList.toggle('rm-pre',on)});
+      x.addEventListener('mouseenter',()=>pre(true));
+      x.addEventListener('mouseleave',()=>pre(false));
       x.addEventListener('click',()=>removeMeasure(m));
       mg.appendChild(x);
     }
@@ -57,6 +60,20 @@ function buildGrid(){
     row.appendChild(cells);seg.appendChild(row);
   });
   wrap.appendChild(seg);
+  alignAddMeasure();
+}
+// The ＋ (add measure) sits level with the snare row; whatever rows are shown
+// (stickings, toms) the snare moves, so measure it. No snare row (a snare
+// permutation) → back to centered.
+function alignAddMeasure(){
+  const btn=document.getElementById('addMeasBtn'),outer=document.getElementById('gridOuter');
+  const sn=document.querySelector('#gridWrap .g-row[data-inst="snare"]');
+  if(!btn||!outer) return;
+  btn.style.marginTop=''; // the old offset can make the row taller than the grid; measure without it
+  if(!sn){btn.style.alignSelf='';return;}
+  btn.style.alignSelf='flex-start';
+  const r=sn.getBoundingClientRect(),o=outer.getBoundingClientRect();
+  btn.style.marginTop=Math.round(r.top+r.height/2-o.top-btn.offsetHeight/2)+'px';
 }
 function buildCell(inst,step){
   const cell=document.createElement('div');const v=S.pattern[inst][step];
