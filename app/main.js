@@ -11,7 +11,7 @@ window.addEventListener('resize',()=>{
 });
 
 function init(){
-  initPattern();buildLibrary();wireControls();syncAll();try{initAudio()}catch(e){}
+  initPattern();buildLibrary();wireControls();wireTheme();syncAll();try{initAudio()}catch(e){}
   // keep the staff lined up with the grid if either shifts (fonts loading, scrollbars, panes)
   if(window.ResizeObserver){const ro=new ResizeObserver(()=>alignNotation());ro.observe(document.getElementById('gridOuter'));ro.observe(document.querySelector('.main'));}
   initOnboarding(); // first visit only (see app/onboarding.js)

@@ -61,6 +61,10 @@ loaded untouched alongside `abc2svg-1.js` + `jsmidgen.js`). Bridge points:
   popovers get a ‹ Back button). Centered in the top bar on desktop, a fixed
   bottom bar at ≤900px. No Edit/View switch: the "Hide grid" tab on the dock
   folds the grid away (`setGridHidden()`, no re-render, so the staff doesn't move).
+- **Theme**: chrome colors are CSS variables on `:root`; `:root[data-theme="dark"]`
+  swaps them. An inline `<head>` script sets `data-theme` before first paint;
+  `wireTheme()` (controls.js) runs the ⋯ menu's System / Light / Dark. The
+  `.sheet` stays `#fff` in both themes — never theme the notation.
 - **Edits while playing** go through `recreateSeq()`, which hands over to the new
   sequence on the next step at the same spot in the bar — never restart from 0.
 - **Layout**: the grid is ALWAYS one line (all measures side by side) and

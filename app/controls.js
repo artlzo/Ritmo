@@ -199,3 +199,22 @@ function wirePopovers(){
   document.querySelectorAll('.pop').forEach(p=>p.addEventListener('click',e=>e.stopPropagation()));
   document.addEventListener('click',()=>closePops(null));
 }
+
+// Appearance: System / Light / Dark (the ⋯ menu). Dark covers the UI chrome
+// only; the sheet stays white. The saved choice is 'ritmo.theme'; the inline
+// script in index.html applies it before first paint.
+const THEME_MQ=matchMedia('(prefers-color-scheme: dark)');
+function themeChoice(){let t=null;try{t=localStorage.getItem('ritmo.theme')}catch(e){}return t==='light'||t==='dark'?t:'system';}
+function applyTheme(){
+  const c=themeChoice();
+  document.documentElement.dataset.theme=c==='system'?(THEME_MQ.matches?'dark':'light'):c;
+  document.querySelectorAll('#segTheme .seg-b').forEach(b=>b.classList.toggle('on',b.dataset.theme===c));
+}
+function wireTheme(){
+  document.querySelectorAll('#segTheme .seg-b').forEach(b=>b.addEventListener('click',()=>{
+    try{b.dataset.theme==='system'?localStorage.removeItem('ritmo.theme'):localStorage.setItem('ritmo.theme',b.dataset.theme)}catch(e){}
+    applyTheme();
+  }));
+  THEME_MQ.addEventListener('change',applyTheme); // follow the system while on System
+  applyTheme();
+}
