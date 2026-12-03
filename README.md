@@ -32,4 +32,4 @@ is loaded from a CDN for playback.
 
 ## License
 
-GPL v2, like Groove Scribe. See `LICENSE.txt`.
+GPL v2. See `LICENSE.txt`.
