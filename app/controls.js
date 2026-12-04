@@ -100,6 +100,7 @@ function syncControls(){
   set('swingR',el=>{el.value=S.swing;el.disabled=trip;});
   set('swingRow',el=>el.classList.toggle('off',trip));
   set('stickTog',el=>el.checked=S.showStick);
+  document.body.classList.toggle('stick-on',S.showStick);
   set('stickBtn',el=>el.classList.toggle('lit',S.showStick));
   set('tomsBtn',el=>el.classList.toggle('lit',S.showToms));
   // permutations

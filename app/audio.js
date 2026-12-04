@@ -22,9 +22,20 @@ function initAudio(){
   const urls={};
   Object.keys(SAMPLE_FILES).forEach(k=>{urls[k]=SAMPLE_BASE+encodeURIComponent(SAMPLE_FILES[k])});
   players=new Tone.Players(urls).connect(master);
+  applyMix();
   audioReady=true;
   Tone.getTransport().bpm.value=S.bpm;
 }
+
+/* ═══ MIXER ═══ volume per voice, 0–100 (80 = the samples' own level, 100 = +8 dB),
+   plus mute. Saved in localStorage 'ritmo.mix'. The faders are in app/mixer.js. */
+const MIX_CH=[{id:'hh',nm:'Hi-hat'},{id:'sn',nm:'Snare'},{id:'kk',nm:'Kick'},{id:'tom',nm:'Toms'},{id:'met',nm:'Metronome'}];
+const MIX={hh:80,sn:80,kk:80,tom:80,met:80},MUTE={};
+try{const m=JSON.parse(localStorage.getItem('ritmo.mix')||'null');if(m){Object.assign(MIX,m.v);Object.assign(MUTE,m.m)}}catch(e){}
+function mixChOf(key){ return /^t[12]_/.test(key)?'tom':key.split('_')[0]; }
+function mixDb(ch){ const v=MUTE[ch]?0:MIX[ch]; return v>0?(v-80)*0.4:-Infinity; }
+function applyMix(){ if(players) Object.keys(SAMPLE_FILES).forEach(k=>{players.player(k).volume.value=mixDb(mixChOf(k))}); }
+function saveMix(){ try{localStorage.setItem('ritmo.mix',JSON.stringify({v:MIX,m:MUTE}))}catch(e){} }
 
 function play(key,time){ if(players&&players.loaded&&players.has(key)) players.player(key).start(time); }
 

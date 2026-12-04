@@ -400,3 +400,132 @@ body.grid-hidden .grid-outer{height:0;overflow:hidden}
 @keyframes ob-fade{from{opacity:0}}
 @keyframes ob-rise{from{opacity:0;transform:translateY(8px) scale(.98)}}
 @media print{.ob{display:none}}
+
+/* ─── MIXER ─── a fader + mute per voice (app/mixer.js) */
+.pop-mix{min-width:300px}
+.mixer{display:flex;flex-direction:column;gap:var(--sp-1)}
+.mix-row{display:grid;grid-template-columns:28px 76px 1fr 24px;align-items:center;gap:var(--sp-2);height:var(--row-h)}
+.mix-mute{width:28px;height:28px;border:0;background:transparent;border-radius:var(--rs);color:var(--sec);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .1s,color .1s}
+.mix-mute:hover{background:var(--bg-c);color:var(--pri)}
+.mix-mute .ph{font-size:16px}
+.mix-row.muted .mix-mute{background:var(--chip-on);color:var(--pri)}
+.mix-lbl{font-size:var(--fs-sm);color:var(--sec);white-space:nowrap}
+.mix-v{font-size:var(--fs-xs);color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.mix-row.muted .mix-lbl,.mix-row.muted .mix-v{color:var(--mut)}
+.mix-row.muted .rng{opacity:.4}
+
+/* ─── LAYOUT EXPLORATIONS ─── (dawgie branch, app/layouts.js; desktop only) */
+.ly-gone{display:none!important}
+/* a popover shown in place, as a panel */
+.lay .pnl{position:static;display:block;transform:none;min-width:0;width:auto;padding:0;border:0;border-radius:0;background:none;box-shadow:none;z-index:auto}
+/* groups: 4px inside a group, a hairline between groups */
+.ly-grp{display:flex;align-items:center;gap:var(--sp-1)}
+.ly-sep{width:1px;height:20px;background:var(--brd);margin:0 var(--sp-3);flex-shrink:0}
+/* buttons that open something: outlined, with a ▾ (shadcn outline button) */
+.lay .ly-dd,.lay .ly-tg{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--surf);box-shadow:var(--sh-xs);font-family:inherit;font-weight:var(--fw-medium);font-size:var(--fs-sm);color:var(--pri);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums;transition:background .12s,border-color .12s}
+.lay .ly-dd{padding-right:8px}
+.lay .ly-dd:hover,.lay .ly-tg:hover{background:var(--bg-c)}
+.lay .ly-dd.on{background:var(--bg-c);border-color:var(--brd-h)}
+.lay .ly-dd .ph,.lay .ly-tg .ph{font-size:16px;color:var(--sec)}
+.lay .ly-dd b{font-weight:var(--fw-medium);color:var(--pri)}
+.lay .ly-dd .ly-car,.lay .ly-tg .ly-car{font-size:12px;color:var(--mut)}
+.lay .ly-dd.lit{border-color:var(--brd-h)}
+.lay .ly-dd.lit::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--pri);margin-left:-2px;order:2} /* something in it is on */
+.lay .ly-dd.lit .ly-car{order:3}
+/* toggles: outline when off, gray fill when on (shadcn Toggle) */
+.lay .ly-tg.on,.lay .ly-tg.lit{background:var(--chip-on);border-color:transparent;box-shadow:none}
+.lay .ly-tg.on .ph{color:var(--pri)}
+.ly-split{display:flex}
+.ly-split>.ly-tg:first-child{border-radius:var(--r) 0 0 var(--r)}
+.ly-split>.ly-car-btn{border-radius:0 var(--r) var(--r) 0;margin-left:-1px;width:26px;padding:0;justify-content:center}
+.lay .ly-split>.ly-car-btn.on{background:var(--bg-c)}
+/* tempo stepper: − 80 BPM + in one box */
+.ly-bpm{display:flex;align-items:center;height:32px;border:1px solid var(--brd);border-radius:var(--r);background:var(--surf);box-shadow:var(--sh-xs)}
+.ly-bpm .pop-row{margin:0;gap:0}
+.ly-bpm .pop-step{width:30px;height:30px;border:0;box-shadow:none;background:transparent;border-radius:var(--rs);color:var(--sec)}
+.ly-bpm .pop-step:hover{background:var(--bg-c);color:var(--pri)}
+.ly-bpm .pop-bpm-v{width:34px;font-size:var(--fs-sm);font-weight:var(--fw-semi);text-align:right;padding-right:4px}
+.ly-bpm-u{font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--mut);padding-right:4px}
+.lay .tb-btn.tb-play{height:36px;width:36px;border-radius:50%;margin-right:var(--sp-2)}
+/* score title + author, inline where the ⓘ button was */
+.ly-meta{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.ly-meta .meta-in{height:auto;margin:0;padding:1px 6px;margin-left:-6px;border:0;box-shadow:none;background:transparent;border-radius:var(--rs);width:200px;text-overflow:ellipsis}
+.ly-meta .meta-in:hover{background:var(--hov-soft)}
+.ly-meta .meta-in:focus{background:var(--surf);box-shadow:0 0 0 1px var(--brd-h)}
+.ly-meta #titleIn{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-semi)}
+.ly-meta #authorIn{font-size:var(--fs-xs);line-height:var(--lh-xs);color:var(--sec)}
+.ly-meta #titleIn::placeholder{color:var(--pri)}
+/* panel blocks (sidebar sections, inspector tabs) */
+.ly-blk{display:flex;flex-direction:column}
+.ly-blk-h{display:block;font-size:var(--fs-xs);line-height:var(--lh-xs);font-weight:var(--fw-medium);color:var(--mut);margin-bottom:var(--sp-2)}
+.lay .ly-blk .pop-ts-row .pop-field .sel{width:100%}
+.lay .ly-blk .pop-ts-row .pop-field{flex:1}
+.lay .ly-blk .pop-sub{display:none} /* Beats / Value: the 4 / 4 reads on its own under its title */
+.lay .ly-blk .pop-ts-row{align-items:center}
+.ly-field .pop-lbl{margin-bottom:var(--sp-3);font-size:var(--fs-sm);color:var(--sec);font-weight:var(--fw-normal)}
+.ly-field .pop-lbl span:last-child{color:var(--mut);font-variant-numeric:tabular-nums}
+.lay .ly-toms{margin-top:0}
+.lay .pnl .pop-row-between{margin-bottom:var(--sp-2)}
+.lay .pnl .pop-row-between .pop-cap{font-weight:var(--fw-medium)}
+.lay .pnl .pop-note{margin:0 0 var(--sp-3);font-size:var(--fs-xs);line-height:var(--lh-xs)}
+.lay .pnl .perm-groups,.lay .pnl .perm-opt,.lay .pnl .perm-snare{margin-top:var(--sp-3)}
+.lay .pnl>.pop-acts{margin-top:-4px;margin-bottom:-4px}
+.ly-pick{display:none}
+@media(min-width:901px){.ly-pick{display:block}}
+.ly-pick .seg{margin-bottom:0}
+
+/* A · Sidebar + playbar */
+.lay-a .app{flex-direction:row}
+.lay-a .topbar{display:none}
+.ly-side{width:300px;flex-shrink:0;display:flex;flex-direction:column;min-height:0;background:var(--bg);border-right:1px solid var(--brd);z-index:30}
+.ly-side-head{display:flex;align-items:center;height:56px;padding:0 12px 0 20px;flex-shrink:0}
+.ly-side-head .logo{font-size:var(--fs-lg);font-weight:var(--fw-medium);color:var(--pri);letter-spacing:-.03em}
+.ly-side-acts{margin-left:auto;display:flex;gap:2px}
+.ly-side-acts .topbtn .ph{font-size:20px}
+.ly-side-meta{padding:4px 20px 16px;border-bottom:1px solid var(--brd);flex-shrink:0}
+.ly-side-meta .meta-in{width:calc(100% + 12px)}
+.ly-side-meta #titleIn{font-size:var(--fs-lg);line-height:26px}
+.ly-side-meta #authorIn{font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut)}
+.ly-side-meta #authorIn::placeholder{color:var(--mut)}
+.ly-side-scroll{flex:1;min-height:0;overflow-y:auto}
+.ly-sec{border-bottom:1px solid var(--brd)}
+.ly-sec>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 20px;font-size:var(--fs-sm);font-weight:var(--fw-semi);color:var(--pri);cursor:pointer;user-select:none}
+.ly-sec>summary::-webkit-details-marker{display:none}
+.ly-sec>summary:hover{background:var(--bg-sb)}
+.ly-sec>summary .ly-car{font-size:12px;color:var(--mut);transition:transform .15s}
+.ly-sec:not([open])>summary .ly-car{transform:rotate(-90deg)}
+.ly-sec-body{display:flex;flex-direction:column;gap:20px;padding:0 20px 20px}
+.lay-a .dock{padding-bottom:20px}
+.ly-playbar{flex-shrink:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:60px;padding:0 16px;background:var(--bg);border-top:1px solid var(--brd);position:relative;z-index:25}
+.ly-playbar .ly-end{justify-self:end}
+.ly-playbar .ly-split .pop{left:auto;right:0;transform:none}
+
+/* B · Inspector */
+.lay-b .main{flex-direction:row}
+.ly-work{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.lay-b .topbar .ly-meta{margin-left:var(--sp-4);padding-left:var(--sp-4);border-left:1px solid var(--brd)}
+.lay-b .toolbar{gap:0}
+.lay-b .tb-actions{gap:var(--sp-1)}
+.ly-insp{width:320px;flex-shrink:0;display:flex;flex-direction:column;min-height:0;background:var(--bg);border-left:1px solid var(--brd)}
+.ly-insp-head{padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--brd);flex-shrink:0}
+.ly-tabs{margin:0}
+.ly-insp-body{flex:1;min-height:0;overflow-y:auto}
+.ly-pane{display:none;flex-direction:column;gap:24px;padding:20px var(--sp-4)}
+.ly-pane.on{display:flex}
+.ly-pane>.pnl+.pnl{border-top:1px solid var(--brd-lt);padding-top:20px}
+
+/* C · Grouped toolbar */
+.lay-c .topbar .ly-meta{margin-left:var(--sp-4);padding-left:var(--sp-4);border-left:1px solid var(--brd)}
+.lay-c .toolbar{position:static;transform:none;margin:0 auto;gap:0}
+.lay-c .tb-actions{margin-left:0;gap:var(--sp-1)}
+.lay-c #pop-tools{min-width:220px}
+.lay .ly-blk.grv-sec{margin:0;padding:0;border:0}
+.lay .ly-field .pop-lbl{font-size:var(--fs-xs);line-height:var(--lh-xs);font-weight:var(--fw-medium);color:var(--mut);margin-bottom:var(--sp-3)}
+/* sticking presets as buttons, not bare text, when they sit in a panel */
+.lay .pnl#pop-stick .pop-acts{flex-direction:row;flex-wrap:wrap;gap:6px;margin:var(--sp-1) 0 0}
+.lay .pnl#pop-stick .pop-div{display:none}
+.lay .pnl#pop-stick .pop-act{width:auto;min-height:30px;padding:0 var(--sp-3);border:1px solid var(--brd);box-shadow:var(--sh-xs);background:var(--surf);font-weight:var(--fw-medium);color:var(--sec)}
+.lay .pnl#pop-stick .pop-act:hover{background:var(--bg-c);color:var(--pri)}
+.ly-side .pop.pop-tr{left:0;right:auto} /* open into the room on the right, not off the window's left edge */
+.ly-more-acts{margin-top:-6px;margin-bottom:-6px}
+.lay .ly-dd b+span{margin-left:-2px}
