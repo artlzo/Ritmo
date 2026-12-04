@@ -125,10 +125,10 @@ document.documentElement.dataset.theme=t})()</script>
             <button class="seg-b" type="button" data-voice="kick">Kick</button>
             <button class="seg-b" type="button" data-voice="snare">Snare</button>
           </div>
-          <div id="permGroups" style="margin-top:10px"></div>
+          <div class="perm-groups" id="permGroups"></div>
           <label class="perm-opt" id="permSimplifyRow"><span>Simplify multiple kicks</span>
             <span class="tog"><input type="checkbox" id="permSimplify"><span class="tog-s"></span></span></label>
-          <div id="permSnareRow" style="margin-top:10px">
+          <div class="perm-snare" id="permSnareRow">
             <span class="pop-sub">Snare</span>
             <div class="seg" id="segPermSnare">
               <button class="seg-b" type="button" data-style="plain">Plain</button>
@@ -152,8 +152,8 @@ document.documentElement.dataset.theme=t})()</script>
     <!-- ⋯ : everything else -->
     <div class="tb-ctrl">
       <button class="tb-btn" data-pop="tools" id="toolsBtn" title="More"><svg class="ph"><use href="app/icons.svg#dots-three"/></svg></button>
-      <div class="pop" id="pop-tools">
-        <div class="pop-acts tl-list">
+      <div class="pop pop-menu" id="pop-tools">
+        <div class="pop-acts">
           <button class="pop-act tl-row" type="button" data-open="stick"><span>Stickings</span><span class="tl-end"><span class="tl-on" id="tlStickOn">On</span><svg class="ph"><use href="app/icons.svg#caret-right"/></svg></span></button>
           <button class="pop-act tl-row" type="button" data-open="perm"><span>Permutations</span><span class="tl-end"><span class="tl-on" id="tlPermOn">On</span><svg class="ph"><use href="app/icons.svg#caret-right"/></svg></span></button>
           <label class="pop-act tl-row"><span>Toms</span><span class="tog"><input type="checkbox" id="tlToms"><span class="tog-s"></span></span></label>
@@ -176,7 +176,7 @@ document.documentElement.dataset.theme=t})()</script>
     <!-- Export -->
     <div class="tb-ctrl">
       <button class="topbtn" data-pop="export" id="exportBtn" title="Export"><svg class="ph"><use href="app/icons.svg#export"/></svg></button>
-      <div class="pop pop-tr" id="pop-export">
+      <div class="pop pop-tr pop-menu" id="pop-export">
         <div class="pop-acts">
           <button class="pop-act" type="button" id="shareBtn">Copy link</button>
           <button class="pop-act" type="button" id="printBtn">Print</button>
