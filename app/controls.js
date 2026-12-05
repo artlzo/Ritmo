@@ -181,6 +181,7 @@ function setGridHidden(h){
   document.body.classList.toggle('grid-hidden',h);
   document.getElementById('dockTabLbl').textContent=h?'Show grid':'Hide grid';
   document.getElementById('dockTab').title=h?'Show the grid to edit':'Hide the grid to see the whole sheet';
+  if(!h) alignAddMeasure(); // it may have been rebuilt while hidden, when there was nothing to measure
 }
 
 function closePops(except){

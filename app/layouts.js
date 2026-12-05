@@ -1,6 +1,6 @@
-// Ritmo — desktop layouts (>900px; phones keep their own layout). C · Toolbar is
-// the default; the others stay one click away in ⋯ › Layout for comparing
-// (all four as first built: git tag layouts-abcd).
+// Ritmo — layouts. E · Studio is the default, on phones too (A–D are desktop only,
+// >900px); the others stay one click away in ⋯ › Layout for comparing
+// (A–D as first built: git tag layouts-abcd).
 //   ?layout=current  the original toolbar, before the layouts work
 //   ?layout=a  Sidebar: settings on the left, a playbar under the sheet, nothing on top
 //   ?layout=b  Inspector: transport in the top bar, settings in a tabbed panel on the right
@@ -35,7 +35,7 @@ function wireLayouts(){
   restoreCarry();
   buildLayoutPicker();
   const q=layoutParam();
-  if(q==='current'||!LAYOUTS.some(l=>l.id===q)||innerWidth<=900) return;
+  if(q==='current'||!LAYOUTS.some(l=>l.id===q)||(innerWidth<=900&&q!=='e')) return; // only Studio has a phone version
   LAYOUT=q;
   document.body.classList.add('lay','lay-'+q);
   layoutCommon();
@@ -47,7 +47,7 @@ function wireLayouts(){
 }
 
 /* ─── switching ─── */
-const DEFAULT_LAYOUT='c';
+const DEFAULT_LAYOUT='e';
 function layoutParam(){return new URLSearchParams(location.search).get('layout')||DEFAULT_LAYOUT}
 function buildLayoutPicker(){
   const more=lq('#pop-more'),q=layoutParam();
@@ -312,7 +312,12 @@ function layoutE(){
   LY.saveInList=true;
   const lib=libraryPanel(),libSec=sideSec('Library',true,[lib]);
   lib.querySelector('.ly-lib-head').remove();
-  scroll.append(sideSec('Groove',true,groovePanel()),sideSec('Practice',false,practicePanels()),libSec);
+  // Metronome: the playbar keeps just on/off; what it clicks on is a sidebar section
+  LY.met.querySelector('.ly-car-btn').remove();
+  const metPop=asPanel(LY.met.querySelector('#pop-met'));
+  metPop.querySelector('.pop-cap').textContent='Click';
+  metPop.insertBefore(mk('span','ly-blk-h','Clicks on'),metPop.querySelector('#segMetRate'));
+  scroll.append(sideSec('Groove',true,groovePanel()),sideSec('Metronome',true,[metPop]),sideSec('Practice',false,practicePanels()),libSec);
   const main=lq('.main');
   playbar(main);
   // the playbar's left end: show the sidebar (when it's folded away), undo · redo
@@ -322,7 +327,14 @@ function layoutE(){
   lq('.ly-side-head').insertBefore(hide,lq('.ly-side-head').lastChild);
   const setSide=off=>{document.body.classList.toggle('side-off',off);try{localStorage.setItem('ritmo.sideOff',off?'1':'')}catch(e){}
     if(typeof alignNotation==='function') requestAnimationFrame(alignNotation)};
-  open.addEventListener('click',()=>setSide(false));hide.addEventListener('click',()=>setSide(true));
+  // on a phone the sidebar is a drawer over the page instead
+  const phone=()=>matchMedia('(max-width:900px)').matches;
+  const drawer=on=>{document.body.classList.toggle('side-m',on);if(on) closePops(null)};
+  const scrim=mk('div','ly-scrim');document.body.appendChild(scrim);scrim.addEventListener('click',()=>drawer(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('side-m')) drawer(false)});
+  open.addEventListener('click',()=>phone()?drawer(true):setSide(false));
+  hide.addEventListener('click',()=>phone()?drawer(false):setSide(true));
+  open.setAttribute('aria-label','Show the sidebar');hide.setAttribute('aria-label','Hide the sidebar');
   let off=false;try{off=localStorage.getItem('ritmo.sideOff')==='1'}catch(e){}
   if(off) document.body.classList.add('side-off');
   const hist=mk('div','ly-hist');LY.histHome=hist;
