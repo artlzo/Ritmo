@@ -125,6 +125,7 @@ function layoutCommon(){
   // Output: Share ▾ (quiet) and Copy image (the one filled button)
   const cp=lq('#copyPngBtn');cp.className='ly-primary';cp.innerHTML=ico('image')+'<span>Copy image</span>';
   trayBtn(lq('#exportBtn'),'export','Share');lq('#exportBtn').classList.add('ly-outline');
+  lq('#shareBtn').classList.add('ly-gone'); // no Copy link
   lq('#moreBtn').className='ly-ib ly-ghost ly-icon';
   ctrlOf('#toolsBtn').classList.add('ly-gone');
 }
@@ -171,7 +172,11 @@ function gridExtras(){
   const gb=(icon,title,fn,label)=>{const b=mk('button','ly-gb'+(label?' ly-gb-txt':''),ico(icon)+(label?`<span>${label}</span>`:''));b.type='button';b.title=title;b.addEventListener('click',fn);return b};
   LY.undo=gb('arrow-counter-clockwise','Undo (⌘Z)',()=>undo());
   LY.redo=gb('arrow-clockwise','Redo (⌘Y)',()=>redo());
-  bar.append(LY.undo,LY.redo,mk('span','ly-gb-sep'),gb('trash','Clear all notes',()=>lq('#clearBtn').click(),'Clear'));
+  const clear=gb('trash','Clear all notes',()=>lq('#clearBtn').click(),'Clear');
+  if(LY.histHome){ // E: undo · redo sit in the playbar, Clear stays by the grid
+    [LY.undo,LY.redo].forEach(b=>{b.className='ly-ib ly-icon ly-ghost'});
+    LY.histHome.append(LY.undo,LY.redo);bar.append(clear);
+  } else bar.append(LY.undo,LY.redo,mk('span','ly-gb-sep'),clear);
   addRowBtn();
   LY.refHist=()=>{LY.undo.disabled=!undoStack.length;LY.redo.disabled=!redoStack.length};
   // cell clicks push undo without a full sync
@@ -279,7 +284,7 @@ function layoutC(){
   lq('#pop-perm .pop-back')?.remove();
   // Mixer ▾
   const mxC=lq('#mixCtrl');mxC.classList.remove('m-hide');
-  trayBtn(lq('#mixBtn'),'sliders-horizontal','Mixer',{dot:true});
+  trayBtn(lq('#mixBtn'),'sliders-horizontal','Mixer');
   const settings=mk('div','ly-cap');settings.append(grC,permC,mxC);
   tb.append(LY.transport,settings);
   lq('.tb-actions').insertBefore(lq('#copyPngBtn'),ctrlOf('#moreBtn'));
@@ -304,16 +309,26 @@ function layoutD(){
    does); the song strip from D sits under the grid */
 function layoutE(){
   const side=sideShell(),scroll=mk('div','ly-side-scroll');side.appendChild(scroll);
+  LY.saveInList=true;
   const lib=libraryPanel(),libSec=sideSec('Library',true,[lib]);
-  // Save sits in the Library header (clicking it must not fold the section)
-  const sum=libSec.querySelector('summary');sum.insertBefore(LY.save,sum.querySelector('.ly-car'));
-  LY.save.addEventListener('click',e=>e.preventDefault());
   lib.querySelector('.ly-lib-head').remove();
   scroll.append(sideSec('Groove',true,groovePanel()),sideSec('Practice',false,practicePanels()),libSec);
   const main=lq('.main');
   playbar(main);
+  // the playbar's left end: show the sidebar (when it's folded away), undo · redo
+  const left=lq('.ly-playbar').firstElementChild;left.className='ly-pb-left';
+  const open=mk('button','ly-ib ly-icon ly-ghost ly-side-open',ico('sidebar-simple'));open.type='button';open.title='Show the sidebar';
+  const hide=mk('button','ly-ib ly-icon ly-ghost',ico('sidebar-simple'));hide.type='button';hide.title='Hide the sidebar';
+  lq('.ly-side-head').insertBefore(hide,lq('.ly-side-head').lastChild);
+  const setSide=off=>{document.body.classList.toggle('side-off',off);try{localStorage.setItem('ritmo.sideOff',off?'1':'')}catch(e){}
+    if(typeof alignNotation==='function') requestAnimationFrame(alignNotation)};
+  open.addEventListener('click',()=>setSide(false));hide.addEventListener('click',()=>setSide(true));
+  let off=false;try{off=localStorage.getItem('ritmo.sideOff')==='1'}catch(e){}
+  if(off) document.body.classList.add('side-off');
+  const hist=mk('div','ly-hist');LY.histHome=hist;
+  left.append(open,hist);
   const mxC=lq('#mixCtrl');mxC.classList.remove('m-hide');
-  trayBtn(lq('#mixBtn'),'sliders-horizontal','Mixer',{dot:true});
+  trayBtn(lq('#mixBtn'),'sliders-horizontal','Mixer');
   lq('.ly-playbar .ly-tempo').append(mk('span','ly-cap-sep'),mxC);
   songStrip(main);
   // the ⋯ menu's library is now the sidebar
@@ -412,6 +427,7 @@ function renderLibList(){
   const grp=(nm,n)=>{const h=mk('div','ly-lib-grp',`<span>${nm}</span>`+(n!=null?`<span class="ly-lib-ct">${n}</span>`:''));L.appendChild(h)};
   const mine=savedGrooves();
   grp('My grooves',mine.length||null);
+  if(LY.saveInList) L.lastChild.appendChild(LY.save); // E: Save on the My grooves line
   if(!mine.length) L.appendChild(mk('div','ly-lib-empty','Save the groove you’re working on and it shows up here.'));
   mine.forEach((g,i)=>L.appendChild(libCard('my:'+g.id,g,i+1,{load:()=>loadSaved(g),menu:[
     ['Save changes here',()=>{LY.active='my:'+g.id;saveCurrent()}],

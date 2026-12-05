@@ -376,6 +376,8 @@ body.grid-hidden .grid-outer{height:0;overflow:hidden}
 
 @media print{
   .topbar,.dock,.toolbar{display:none!important}
+  .ly-side,.ly-playbar,.ly-song,.ly-insp,.ly-modal-ov,.dock-tab,.pop,.row-menu{display:none!important}
+  .ly-work{display:block}
   .app{display:block}
   .main,.desk{display:block;height:auto;overflow:visible;padding:0;background:none}
   .sheet{box-shadow:none;padding:20px;width:auto;min-width:0}
@@ -562,7 +564,6 @@ body.grid-hidden .grid-outer{height:0;overflow:hidden}
 .ly-sec>summary::-webkit-details-marker{display:none}
 .ly-sec>summary:hover{background:var(--hov-soft)}
 .ly-sec-t{flex:1}
-.ly-sec>summary .ly-save{margin-right:var(--sp-1)}
 .ly-sec>summary .ly-car{font-size:12px;color:var(--mut);transition:transform .15s}
 .ly-sec:not([open])>summary .ly-car{transform:rotate(-90deg)}
 .ly-sec-body{display:flex;flex-direction:column;gap:20px;padding:var(--sp-1) 20px 24px}
@@ -641,6 +642,18 @@ body.grid-hidden .ly-gridbar{display:none}
 .lay-e .ly-lib{border-top:0}
 .lay-e .ly-lib-list{overflow:visible;padding:0}
 .lay-e .ly-sec-body:has(.ly-lib){padding-left:var(--sp-3);padding-right:var(--sp-3)}
+.lay-e .ly-side{width:340px}
+.lay-e .ly-lib-grp .ly-save{margin-left:auto;margin-right:calc(-1 * var(--sp-2))}
+.lay-e .ly-lib-grp:first-child{min-height:28px;padding-top:0}
+/* the sidebar folds away (the icon in its header), and comes back from the playbar's left end */
+.ly-side-head{gap:2px}
+.ly-side-head .logo{margin-right:auto}
+.lay-e.side-off .ly-side{display:none}
+.lay .ly-side-open{display:none}
+.lay-e.side-off .ly-side-open{display:inline-flex}
+.ly-pb-left{display:flex;align-items:center;gap:2px}
+.ly-hist{display:flex;align-items:center;gap:2px}
+.lay .ly-ib:disabled{color:var(--fnt);background:transparent;cursor:default}
 .lay-d .dock{padding-left:var(--sp-4);padding-right:var(--sp-4)}
 .ly-libside .ly-side-meta{padding-bottom:var(--sp-4)}
 .ly-lib{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--brd)}
