@@ -6,7 +6,9 @@
 //   ?layout=b  Inspector: transport in the top bar, settings in a tabbed panel on the right
 //   ?layout=c  Toolbar: one top bar — the transport, then the settings menus
 //   ?layout=d  Library: grooves as small sheets on the left, the inspector on the right,
-//              the song (a strip of its sections) and the playbar under the grid
+//              the playbar over the sheet, the song (a strip of its sections) under the grid
+//   ?layout=e  Studio: A + C + D — folding sidebar (Groove, Practice, Library), the
+//              playbar on top with Mixer ▾ after the metronome, the song strip under the grid
 // Pick one from ⋯ › Layout (or add ?layout=… to the address). Each layout moves the existing controls (their ids and
 // listeners travel with them), so nothing is wired twice. Switching reloads the
 // page and carries the groove over in sessionStorage.
@@ -20,7 +22,7 @@
 //              that same line, right-aligned: undo · redo · Clear. Practice is permutations only.
 //   details    the title (and author) as text with a pencil; both open a small modal
 
-const LAYOUTS=[{id:'current',nm:'Original'},{id:'a',nm:'Sidebar'},{id:'b',nm:'Inspector'},{id:'c',nm:'Toolbar'},{id:'d',nm:'Library'}];
+const LAYOUTS=[{id:'current',nm:'Original'},{id:'a',nm:'Sidebar'},{id:'b',nm:'Inspector'},{id:'c',nm:'Toolbar'},{id:'d',nm:'Library'},{id:'e',nm:'Studio'}];
 let LAYOUT='';
 
 const lq=s=>document.querySelector(s);
@@ -37,7 +39,7 @@ function wireLayouts(){
   LAYOUT=q;
   document.body.classList.add('lay','lay-'+q);
   layoutCommon();
-  ({a:layoutA,b:layoutB,c:layoutC,d:layoutD})[q]();
+  ({a:layoutA,b:layoutB,c:layoutC,d:layoutD,e:layoutE})[q]();
   gridExtras();
   const _sync=syncControls; syncControls=function(){_sync();syncLayout()};
   syncLayout();
@@ -211,6 +213,12 @@ function sideShell(){
   side.append(head,meta);
   return side;
 }
+// A sidebar section that folds: a header with a ▾, then its panels
+function sideSec(name,open,nodes){
+  const d=mk('details','ly-sec');d.open=open;
+  d.appendChild(mk('summary','',`<span class="ly-sec-t">${name}</span>`+CARET));
+  const body=mk('div','ly-sec-body');nodes.forEach(n=>body.appendChild(n));d.appendChild(body);return d;
+}
 function playbar(parent){
   const bar=mk('div','ly-playbar');parent.insertBefore(bar,parent.firstChild); // on top of the sheet
   const out=mk('div','ly-out');out.append(ctrlOf('#exportBtn'),lq('#copyPngBtn'));
@@ -238,13 +246,8 @@ function workColumn(){
 /* ─── A · Sidebar + playbar ─── */
 function layoutA(){
   const side=sideShell(),scroll=mk('div','ly-side-scroll');
-  const sec=(name,open,nodes)=>{
-    const d=mk('details','ly-sec');d.open=open;
-    d.appendChild(mk('summary','',`<span>${name}</span>`+CARET));
-    const body=mk('div','ly-sec-body');nodes.forEach(n=>body.appendChild(n));d.appendChild(body);return d;
-  };
   side.appendChild(scroll);
-  scroll.append(sec('Groove',true,groovePanel()),sec('Practice',true,practicePanels()),sec('Mixer',true,[lq('#mixer')]));
+  scroll.append(sideSec('Groove',true,groovePanel()),sideSec('Practice',true,practicePanels()),sideSec('Mixer',true,[lq('#mixer')]));
   playbar(lq('.main')); // over the sheet: the transport in the middle, output on the right
 }
 
@@ -294,6 +297,28 @@ function layoutD(){
   // the ⋯ menu's library is now the sidebar
   const lib=lq('#sec-library'),cap=lib.previousElementSibling,div=cap&&cap.previousElementSibling;
   [lib,cap,div].forEach(n=>n&&n.classList.add('ly-gone'));
+}
+
+/* ─── E · Studio ─── A, C and D together: the sidebar folds into Groove, Practice
+   and Library; the playbar on top has the Mixer ▾ right after the metronome (as C
+   does); the song strip from D sits under the grid */
+function layoutE(){
+  const side=sideShell(),scroll=mk('div','ly-side-scroll');side.appendChild(scroll);
+  const lib=libraryPanel(),libSec=sideSec('Library',true,[lib]);
+  // Save sits in the Library header (clicking it must not fold the section)
+  const sum=libSec.querySelector('summary');sum.insertBefore(LY.save,sum.querySelector('.ly-car'));
+  LY.save.addEventListener('click',e=>e.preventDefault());
+  lib.querySelector('.ly-lib-head').remove();
+  scroll.append(sideSec('Groove',true,groovePanel()),sideSec('Practice',false,practicePanels()),libSec);
+  const main=lq('.main');
+  playbar(main);
+  const mxC=lq('#mixCtrl');mxC.classList.remove('m-hide');
+  trayBtn(lq('#mixBtn'),'sliders-horizontal','Mixer',{dot:true});
+  lq('.ly-playbar .ly-tempo').append(mk('span','ly-cap-sep'),mxC);
+  songStrip(main);
+  // the ⋯ menu's library is now the sidebar
+  const l2=lq('#sec-library'),cap=l2.previousElementSibling,div=cap&&cap.previousElementSibling;
+  [l2,cap,div].forEach(n=>n&&n.classList.add('ly-gone'));
 }
 
 // My grooves live in localStorage; the examples are LIB (library.js)
@@ -414,6 +439,9 @@ function songStrip(parent){
   openSection(SONG.active,true);
   // every edit lands in the selected section
   const _rn=renderNotation;renderNotation=function(){_rn();songCommitSoon()};
+  // tempo and swing don't redraw the notation: save those too
+  const _sb=setBpm;setBpm=function(v){_sb(v);songCommitSoon()};
+  LY.swing.querySelector('#swingR').addEventListener('input',songCommitSoon); // (not lq: in D it isn't on the page yet)
 }
 function songCommitSoon(){clearTimeout(LY.songT);LY.songT=setTimeout(songCommit,120)}
 function songCommit(){
@@ -425,7 +453,7 @@ function songCommit(){
   if(card) card.querySelector('.ly-sc-sheet').innerHTML=thumbSvg(g);
 }
 function openSection(i,first){
-  songCommit();
+  if(!first) songCommit(); // on page load the grid holds the default groove, not this section's: don't save it over the section
   SONG.active=i;storeSong();
   const g=SONG.sections[i].g;
   LY.songLoading=true;
