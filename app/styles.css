@@ -769,7 +769,7 @@ body.grid-hidden .gt{border-bottom-color:transparent}
 .gt-tog.lit,.gt-tog.lit:hover:not(:disabled){background:var(--bg-c);color:var(--pri)}
 :root[data-theme="dark"] .gt-tog.lit{background:var(--seg-on)}
 .gt-fold .ph{transition:transform .15s}
-body.grid-hidden .gt-fold .ph{transform:rotate(-90deg)}
+body.grid-hidden .gt-fold .ph{transform:rotate(180deg)}
 .lay button.gt-b:focus{outline:none}
 .lay button.gt-b:focus-visible{outline:2px solid var(--brd-h);outline-offset:2px}
 body.song-off .ly-song{display:none}
