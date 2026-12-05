@@ -69,9 +69,19 @@ function redo(){if(redoStack.length){undoStack.push(snap());restoreHist(redoStac
 // groove as you last edited it is kept as the source, so switching back (or
 // to any finer grid) brings them back, as long as you haven't edited since.
 let gridSrc=null; // {rev, div, tsNum, tsDen, p}
+// A beat has to hold a whole number of steps: 8th triplets don't fit a /8
+// beat, and 8ths or 8th/16th triplets don't fit a /16 one (the grid and the
+// engine would get half-steps). When a change lands on one of those, move to
+// the next finer subdivision with the same feel (32nds and 32nd triplets fit any beat).
+function divFits(div,den){den=den||S.tsDen;return div>=den&&Number.isInteger(div/den)}
+function fitDiv(){
+  if(divFits(S.div)) return;
+  const fam=[12,24,48].includes(S.div)?[12,24,48]:[8,16,32];
+  S.div=fam.find(d=>d>S.div&&divFits(d))||fam[2];
+}
 function changeGrid(apply){
   if(!gridSrc||gridSrc.rev!==editRev) gridSrc={div:S.div,tsNum:S.tsNum,tsDen:S.tsDen,p:clonePat()};
-  pushUndo();apply();
+  pushUndo();apply();fitDiv();
   S.pattern=remapFrom(gridSrc);
   gridSrc.rev=editRev; // this change itself doesn't count as an edit
   syncAll();

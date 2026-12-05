@@ -23,7 +23,7 @@ const OB_STEPS=[
 let obStep=-1,obEl=null; // -1 = the welcome card
 
 function obRectOf(sels){
-  const rs=sels.map(s=>document.querySelector(s)).filter(Boolean).map(e=>e.getBoundingClientRect());
+  const rs=sels.map(s=>document.querySelector(s)).filter(Boolean).map(e=>e.getBoundingClientRect()).filter(r=>r.width||r.height); // skip hidden ones (a layout may hide them)
   return {left:Math.min(...rs.map(r=>r.left)),top:Math.min(...rs.map(r=>r.top)),
           right:Math.max(...rs.map(r=>r.right)),bottom:Math.max(...rs.map(r=>r.bottom))};
 }

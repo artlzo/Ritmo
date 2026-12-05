@@ -162,6 +162,14 @@ document.documentElement.dataset.theme=t})()</script>
         </div>
       </div>
     </div>
+    <!-- Mixer (shown by the layout explorations, app/layouts.js) -->
+    <div class="tb-ctrl m-hide" id="mixCtrl">
+      <button class="tb-btn" data-pop="mix" id="mixBtn" title="Mixer"><svg class="ph"><use href="app/icons.svg#sliders-horizontal"/></svg></button>
+      <div class="pop pop-mix" id="pop-mix">
+        <span class="pop-cap">Mixer</span>
+        <div class="mixer" id="mixer"></div>
+      </div>
+    </div>
   </div>
   <div class="tb-actions">
     <!-- Details -->
@@ -225,12 +233,14 @@ document.documentElement.dataset.theme=t})()</script>
 <script src="app/state.js"></script>
 <script src="app/notation.js"></script>
 <script src="app/audio.js"></script>
+<script src="app/mixer.js"></script>
 <script src="app/permutations.js"></script>
 <script src="app/grid.js"></script>
 <script src="app/controls.js"></script>
 <script src="app/library.js"></script>
 <script src="app/export.js"></script>
 <script src="app/onboarding.js"></script>
+<script src="app/layouts.js"></script>
 <script src="app/main.js"></script>
 </body>
 </html>

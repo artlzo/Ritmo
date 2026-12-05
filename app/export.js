@@ -15,12 +15,13 @@ function copyLink(){
 function combinedNotationSVG(){
   const svgs=[...document.querySelectorAll('#notArea svg')];if(!svgs.length)return null;
   const dims=svgs.map(s=>{const vb=s.getAttribute('viewBox').split(' ').map(Number);return{w:vb[2],h:vb[3]}});
-  const W=Math.max(...dims.map(d=>d.w)),H=dims.reduce((a,d)=>a+d.h,0);
+  // +2: abc2svg draws a staff line's closing barline ON its right edge (x = width), so a tight box cuts it off
+  const W=Math.max(...dims.map(d=>d.w))+2,H=dims.reduce((a,d)=>a+d.h,0);
   let y=0,inner='';
   svgs.forEach((s,i)=>{
     const c=s.cloneNode(true);
     c.setAttribute('x',0);c.setAttribute('y',y);
-    c.setAttribute('width',dims[i].w);c.setAttribute('height',dims[i].h);
+    c.setAttribute('width',dims[i].w);c.setAttribute('height',dims[i].h);c.setAttribute('overflow','visible');
     inner+=new XMLSerializer().serializeToString(c);y+=dims[i].h;
   });
   return {data:'<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+inner+'</svg>',W,H};

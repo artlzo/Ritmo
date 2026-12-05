@@ -89,7 +89,8 @@ function syncControls(){
   set('tsDenSel',el=>el.value=S.tsDen);
   set('subdivDisp',el=>el.textContent=subdivLabel());
   const vf=valFeelFor(S.div);
-  document.querySelectorAll('#segNote .seg-b').forEach(b=>b.classList.toggle('on',+b.dataset.val===vf[0]));
+  document.querySelectorAll('#segNote .seg-b').forEach(b=>{b.classList.toggle('on',+b.dataset.val===vf[0]);
+    const fits=divFits(divFor(+b.dataset.val,vf[1]));b.disabled=!fits;b.title=fits?'':(vf[1]==='triplet'?'Triplets of this value':'This value')+" doesn't fit a 1/"+S.tsDen+' beat';});
   document.querySelectorAll('#segFeel .seg-b').forEach(b=>b.classList.toggle('on',b.dataset.feel===vf[1]));
   const on=S.met!=='off';
   set('metTog',el=>el.checked=on);
@@ -100,6 +101,7 @@ function syncControls(){
   set('swingR',el=>{el.value=S.swing;el.disabled=trip;});
   set('swingRow',el=>el.classList.toggle('off',trip));
   set('stickTog',el=>el.checked=S.showStick);
+  document.body.classList.toggle('stick-on',S.showStick);
   set('stickBtn',el=>el.classList.toggle('lit',S.showStick));
   set('tomsBtn',el=>el.classList.toggle('lit',S.showToms));
   // permutations
@@ -120,6 +122,7 @@ function syncControls(){
   set('tlStickOn',el=>el.style.display=S.showStick?'':'none');
   set('tlPermOn',el=>el.style.display=perm?'':'none');
   set('toolsBtn',el=>el.classList.toggle('lit',S.showStick||perm));
+  document.querySelectorAll('.rng').forEach(paintRange);
   set('permSimplifyRow',el=>el.style.display=S.perm.voice==='kick'&&!permTriplets()?'':'none');
   set('permSnareRow',el=>el.style.display=S.perm.voice==='snare'?'':'none');
   buildPermGroups();
@@ -179,6 +182,7 @@ function setGridHidden(h){
   document.body.classList.toggle('grid-hidden',h);
   document.getElementById('dockTabLbl').textContent=h?'Show grid':'Hide grid';
   document.getElementById('dockTab').title=h?'Show the grid to edit':'Hide the grid to see the whole sheet';
+  if(!h) alignAddMeasure(); // it may have been rebuilt while hidden, when there was nothing to measure
 }
 
 function closePops(except){

@@ -69,6 +69,7 @@ function alignAddMeasure(){
   const btn=document.getElementById('addMeasBtn'),outer=document.getElementById('gridOuter');
   const sn=document.querySelector('#gridWrap .g-row[data-inst="snare"]');
   if(!btn||!outer) return;
+  if(document.body.classList.contains('grid-hidden')||!outer.offsetParent) return; // hidden (grid folded away): nothing to measure; setGridHidden(false) calls back
   btn.style.marginTop=''; // the old offset can make the row taller than the grid; measure without it
   if(!sn){btn.style.alignSelf='';return;}
   btn.style.alignSelf='flex-start';
