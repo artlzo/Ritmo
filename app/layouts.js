@@ -4,7 +4,7 @@
 //   ?layout=b  Inspector: transport in the top bar, settings in a tabbed panel on the right
 //   ?layout=c  Toolbar: one top bar — the transport, then the settings menus
 //   ?layout=d  Library: grooves as small sheets on the left, the inspector on the right,
-//              the playbar under the sheet
+//              the song (a strip of its sections) and the playbar under the grid
 // Pick one from ⋯ › Layout. Each layout moves the existing controls (their ids and
 // listeners travel with them), so nothing is wired twice. Switching reloads the
 // page and carries the groove over in sessionStorage.
@@ -282,6 +282,7 @@ function layoutD(){
   const side=sideShell();side.classList.add('ly-libside');
   side.appendChild(libraryPanel());
   const work=workColumn();
+  songStrip(work);
   playbar(work);
   inspector(lq('.main'));
   // the ⋯ menu's library is now the sidebar
@@ -385,4 +386,103 @@ function renderLibList(){
     grp(gn,null);
     Object.entries(items).forEach(([nm,d],i)=>L.appendChild(libCard('lib:'+gn+'/'+nm,Object.assign({nm},d),i+1,{load:()=>loadLib(d)})));
   });
+}
+
+/* ─── D · the song strip ─── the song's sections (Verse, Chorus…) in the order
+   you play them, as small sheets in a row above the playbar. The grid edits the
+   section that's selected: every edit is saved into it. Click another to edit that.
+   Saved in localStorage 'ritmo.song'. */
+const SONG_KEY='ritmo.song',SEC_NAMES=['Verse','Chorus','Bridge','Outro'];
+let SONG=null;
+const grooveOnly=()=>{const g=grooveNow();delete g.nm;delete g.au;return g};
+function storeSong(){try{localStorage.setItem(SONG_KEY,JSON.stringify(SONG))}catch(e){}}
+function songStrip(parent){
+  try{SONG=JSON.parse(localStorage.getItem(SONG_KEY)||'null')}catch(e){SONG=null}
+  if(!SONG||!SONG.sections||!SONG.sections.length) SONG={active:0,sections:[{id:'s1',nm:'Verse',g:grooveOnly()}]};
+  SONG.active=Math.min(SONG.active||0,SONG.sections.length-1);
+  const strip=mk('div','ly-song');parent.appendChild(strip);
+  LY.song=strip;
+  openSection(SONG.active,true);
+  // every edit lands in the selected section
+  const _rn=renderNotation;renderNotation=function(){_rn();songCommitSoon()};
+}
+function songCommitSoon(){clearTimeout(LY.songT);LY.songT=setTimeout(songCommit,120)}
+function songCommit(){
+  if(!SONG||LY.songLoading) return;
+  const sec=SONG.sections[SONG.active],g=grooveOnly();
+  if(JSON.stringify(g)===JSON.stringify(sec.g)) return;
+  sec.g=g;storeSong();
+  const card=LY.song.querySelectorAll('.ly-sc')[SONG.active];
+  if(card) card.querySelector('.ly-sc-sheet').innerHTML=thumbSvg(g);
+}
+function openSection(i,first){
+  songCommit();
+  SONG.active=i;storeSong();
+  const g=SONG.sections[i].g;
+  LY.songLoading=true;
+  if(!first||JSON.stringify(g)!==JSON.stringify(grooveOnly())){
+    const [n,d]=g.ts.split('-').map(Number);S.tsNum=n;S.tsDen=d;S.div=g.div;S.measures=g.measures||1;S.swing=g.swing||0;
+    setBpm(g.bpm);
+    INSTS.forEach(x=>{S.pattern[x.id]=(g.p[x.id]||[]).slice()});resizePattern();
+    S.showStick=!!g.stick;S.showToms=!!g.toms;
+    undoStack=[];redoStack=[]; // undo stays inside one section
+    syncAll();
+  }
+  LY.songLoading=false;
+  renderSong();
+}
+function renderSong(){
+  const L=LY.song;L.innerHTML='';
+  const head=mk('div','ly-song-head',`<span class="ly-song-t">Song</span><span class="ly-song-n">${SONG.sections.length} section${SONG.sections.length>1?'s':''}</span>`);
+  const row=mk('div','ly-song-row');
+  L.append(head,row);
+  SONG.sections.forEach((sec,i)=>{
+    const c=mk('div','ly-sc'+(i===SONG.active?' on':''));c.tabIndex=0;c.setAttribute('role','button');
+    const top=mk('div','ly-sc-top');
+    const nm=mk('span','ly-sc-nm',sec.nm);
+    top.append(mk('span','ly-sc-i',String(i+1)),nm);
+    const more=mk('button','ly-card-more ly-sc-more',ico('dots-three'));more.type='button';more.title='Section options';
+    c.append(top,mk('div','ly-sc-sheet',thumbSvg(sec.g)),more);
+    c.addEventListener('click',e=>{if(e.target.closest('.ly-sc-more')||nm.isContentEditable) return;if(i!==SONG.active) openSection(i)});
+    c.addEventListener('keydown',e=>{if(nm.isContentEditable) return;if(e.key==='Enter'){e.preventDefault();openSection(i)}});
+    nm.addEventListener('dblclick',()=>renameSection(nm,i));
+    const n=SONG.sections.length;
+    more.addEventListener('click',e=>{e.stopPropagation();cardMenu(more,[
+      ['Rename',()=>renameSection(nm,i)],
+      ['Duplicate',()=>addSection(i,true)],
+      ...(i>0?[['Move left',()=>moveSection(i,-1)]]:[]),
+      ...(i<n-1?[['Move right',()=>moveSection(i,1)]]:[]),
+      ...(n>1?[['Delete',()=>deleteSection(i),'rm-danger']]:[])])});
+    row.appendChild(c);
+  });
+  const add=mk('button','ly-sc-add',ico('plus')+'<span>Section</span>');add.type='button';add.title='Add a section: a copy of the selected one, to change';
+  add.addEventListener('click',()=>addSection(SONG.active,false));
+  row.appendChild(add);
+  const on=row.querySelector('.ly-sc.on');if(on) on.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function nextSecName(){const used=SONG.sections.map(s=>s.nm);return SEC_NAMES.find(n=>!used.includes(n))||'Section '+(SONG.sections.length+1)}
+function addSection(from,dup){
+  songCommit();
+  const src=SONG.sections[from];
+  const sec={id:'s'+Date.now().toString(36),nm:dup?src.nm+' 2':nextSecName(),g:JSON.parse(JSON.stringify(src.g))};
+  SONG.sections.splice(from+1,0,sec);storeSong();openSection(from+1);
+}
+function moveSection(i,d){
+  const a=SONG.sections,[x]=a.splice(i,1);a.splice(i+d,0,x);
+  if(SONG.active===i) SONG.active=i+d; else if(SONG.active===i+d) SONG.active=i;
+  storeSong();renderSong();
+}
+function deleteSection(i){
+  SONG.sections.splice(i,1);
+  if(SONG.active===i){storeSong();openSection(Math.max(0,i-1));return}
+  if(SONG.active>i) SONG.active--;
+  storeSong();renderSong();
+}
+function renameSection(el,i){
+  el.contentEditable='true';el.focus();
+  const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);
+  const done=keep=>{el.contentEditable='false';const v=el.textContent.trim();
+    if(keep&&v) SONG.sections[i].nm=v;storeSong();renderSong()};
+  el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();el.blur()}if(e.key==='Escape'){el.textContent=SONG.sections[i].nm;el.blur()}});
+  el.addEventListener('blur',()=>done(true),{once:true});
 }

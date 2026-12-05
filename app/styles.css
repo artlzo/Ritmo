@@ -619,3 +619,27 @@ body.grid-hidden .ly-gridbar{display:none}
 .lay-d .ly-pane{padding-left:var(--sp-3);padding-right:var(--sp-3)}
 .ctx-i.rm-chk.on{background:transparent}
 .ctx-i.rm-chk.on:hover{background:var(--bg-c)}
+
+/* D · the song strip: its sections in order, above the playbar */
+.ly-song{flex-shrink:0;display:flex;align-items:stretch;gap:var(--sp-3);padding:10px var(--sp-4) 12px;background:var(--bg);border-top:1px solid var(--brd-lt);position:relative;z-index:24}
+.ly-song-head{display:flex;flex-direction:column;justify-content:center;width:64px;flex-shrink:0}
+.ly-song-t{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-semi);color:var(--pri)}
+.ly-song-n{font-size:var(--fs-xs);line-height:var(--lh-xs);color:var(--mut)}
+.ly-song-row{flex:1;min-width:0;display:flex;gap:var(--sp-2);overflow-x:auto;padding:2px;scrollbar-width:none}
+.ly-song-row::-webkit-scrollbar{display:none}
+.ly-sc{position:relative;flex:0 0 160px;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:10px;background:var(--strip);box-shadow:0 0 0 1px var(--brd-lt);cursor:pointer;outline:none;transition:box-shadow .12s,background .12s}
+.ly-sc:hover{background:var(--bg-c)}
+.ly-sc:focus-visible{box-shadow:0 0 0 2px var(--brd-h)}
+.ly-sc.on{background:var(--surf);box-shadow:0 0 0 1.5px var(--pri),var(--sh-sm)}
+.ly-sc-top{display:flex;align-items:baseline;gap:6px;height:20px;padding:0 4px;padding-right:30px}
+.ly-sc-i{font-size:10px;font-weight:var(--fw-medium);color:var(--fnt);font-variant-numeric:tabular-nums}
+.ly-sc-nm{font-size:var(--fs-xs);line-height:20px;font-weight:var(--fw-semi);color:var(--pri);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:3px;outline:none}
+.ly-sc-nm[contenteditable="true"]{background:var(--surf);box-shadow:0 0 0 2px var(--surf),0 0 0 3px var(--brd-h);text-overflow:clip;cursor:text}
+.ly-sc-sheet{height:40px;overflow:hidden;display:flex;align-items:center;padding:2px 4px 0;border-radius:6px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.ly-sc-sheet svg{width:100%;height:auto;display:block}
+.ly-sc .ly-sc-more{top:6px;right:6px}
+.ly-sc:hover .ly-sc-more,.ly-sc.on .ly-sc-more{opacity:1}
+.ly-sc-add{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px dashed var(--brd);border-radius:10px;background:transparent;font-family:inherit;font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--mut);cursor:pointer;transition:border-color .12s,color .12s,background .12s}
+.ly-sc-add:hover{border-color:var(--brd-h);color:var(--pri);background:var(--bg-c)}
+.ly-sc-add .ph{font-size:16px}
+.lay-d .ly-playbar{border-top-color:var(--brd-lt)}
