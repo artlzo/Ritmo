@@ -83,7 +83,7 @@ function wirePop(btn){
 // Turn an existing button into a tray button: icon · label · (dot when something in it is on) · ▾
 function trayBtn(btn,icon,label,opts={}){
   btn.className='ly-ib ly-dd';
-  btn.innerHTML=(icon?ico(icon):'')+(label!=null?`<span class="ly-lbl">${label}</span>`:'')+(opts.dot?'<span class="ly-dot"></span>':'')+CARET;
+  btn.innerHTML=(icon?ico(icon):'')+(label!=null?`<span class="ly-lbl">${label}</span>`:'')+(opts.dot?'<span class="ly-dot"></span>':'')+(opts.caret===false?'':CARET);
   return btn;
 }
 let LY={};
@@ -124,7 +124,7 @@ function layoutCommon(){
   lq('#pop-more').insertBefore(mk('div','pop-div'),pick);lq('#pop-more').insertBefore(acts,pick);
   // Output: Share ▾ (quiet) and Copy image (the one filled button)
   const cp=lq('#copyPngBtn');cp.className='ly-primary';cp.innerHTML=ico('image')+'<span>Copy image</span>';
-  trayBtn(lq('#exportBtn'),'export','Share');lq('#exportBtn').classList.add('ly-outline');
+  trayBtn(lq('#exportBtn'),'export','Share',{caret:false});lq('#exportBtn').classList.add('ly-outline');
   lq('#shareBtn').classList.add('ly-gone'); // no Copy link
   lq('#moreBtn').className='ly-ib ly-ghost ly-icon';
   ctrlOf('#toolsBtn').classList.add('ly-gone');
@@ -173,9 +173,16 @@ function gridExtras(){
   LY.undo=gb('arrow-counter-clockwise','Undo (⌘Z)',()=>undo());
   LY.redo=gb('arrow-clockwise','Redo (⌘Y)',()=>redo());
   const clear=gb('trash','Clear all notes',()=>lq('#clearBtn').click(),'Clear');
-  if(LY.histHome){ // E: undo · redo sit in the playbar, Clear stays by the grid
-    [LY.undo,LY.redo].forEach(b=>{b.className='ly-ib ly-icon ly-ghost'});
-    LY.histHome.append(LY.undo,LY.redo);bar.append(clear);
+  if(LY.histHome){ // E: undo · redo sit in the playbar, Clear stays by the grid…
+    bar.append(clear);
+    // …except on phones, where the playbar is one slim row: there they go back beside Clear
+    const phone=matchMedia('(max-width:640px)'),sep=mk('span','ly-gb-sep');
+    const place=()=>{
+      const p=phone.matches;
+      [LY.undo,LY.redo].forEach(b=>{b.className=p?'ly-gb':'ly-ib ly-icon ly-ghost'});
+      if(p) bar.prepend(LY.undo,LY.redo,sep); else {LY.histHome.append(LY.undo,LY.redo);sep.remove()}
+    };
+    place();phone.addEventListener('change',place);
   } else bar.append(LY.undo,LY.redo,mk('span','ly-gb-sep'),clear);
   addRowBtn();
   LY.refHist=()=>{LY.undo.disabled=!undoStack.length;LY.redo.disabled=!redoStack.length};
@@ -284,7 +291,7 @@ function layoutC(){
   lq('#pop-perm .pop-back')?.remove();
   // Mixer ▾
   const mxC=lq('#mixCtrl');mxC.classList.remove('m-hide');
-  trayBtn(lq('#mixBtn'),'sliders-horizontal','Mixer');
+  trayBtn(lq('#mixBtn'),'sliders-horizontal','Mixer',{caret:false});
   const settings=mk('div','ly-cap');settings.append(grC,permC,mxC);
   tb.append(LY.transport,settings);
   lq('.tb-actions').insertBefore(lq('#copyPngBtn'),ctrlOf('#moreBtn'));
@@ -340,7 +347,7 @@ function layoutE(){
   const hist=mk('div','ly-hist');LY.histHome=hist;
   left.append(open,hist);
   const mxC=lq('#mixCtrl');mxC.classList.remove('m-hide');
-  trayBtn(lq('#mixBtn'),'sliders-horizontal','Mixer');
+  trayBtn(lq('#mixBtn'),'sliders-horizontal','Mixer',{caret:false});
   lq('.ly-playbar .ly-tempo').append(mk('span','ly-cap-sep'),mxC);
   songStrip(main);
   // the ⋯ menu's library is now the sidebar

@@ -668,14 +668,22 @@ body.grid-hidden .ly-gridbar{display:none}
   .lay-e .ly-song{padding-left:12px;padding-right:12px}
   .lay-e .ly-modal-ov{padding-top:12vh}
 }
-/* Phones (≤640px, where one row no longer fits): the playbar takes two rows
-   (sidebar · undo · redo … Share · Copy, then the transport), menus are cards under it */
+/* Phones (≤640px): still one row, slimmed — ☰ · ▶ 80 · metronome · mixer · Share · Copy.
+   BPM is just the number (tap to type), Share is its icon, undo/redo move beside
+   Clear under the grid (gridExtras), menus open as cards under the bar */
 @media(max-width:640px){
-  .lay-e .ly-playbar{grid-template-columns:1fr auto;grid-template-areas:"l o" "t t";height:auto;row-gap:8px;padding:8px 10px 10px}
-  .lay-e .ly-pb-left{grid-area:l}
-  .lay-e .ly-playbar .ly-transport{grid-area:t;justify-self:center}
-  .lay-e .ly-out{grid-area:o}
-  .lay-e .ly-playbar .pop,.lay-e .ly-playbar .pop.pop-tr{position:fixed;top:118px;bottom:auto;left:12px;right:12px;width:auto;min-width:0;transform:none}
+  .lay-e .ly-playbar{grid-template-columns:auto 1fr auto;column-gap:var(--sp-2);padding:0 10px}
+  .lay-e .ly-playbar .ly-transport{justify-self:center;gap:6px}
+  .lay-e .ly-bpm .pop-step,.lay-e .ly-bpm-u{display:none}
+  .lay-e .ly-bpm .pop-bpm-v{width:40px}
+  .lay-e #exportBtn .ly-lbl{display:none}
+  .lay-e #exportBtn{width:var(--ctl-h);padding:0;justify-content:center}
+  .lay-e .ly-playbar .pop,.lay-e .ly-playbar .pop.pop-tr{position:fixed;top:68px;bottom:auto;left:12px;right:12px;width:auto;min-width:0;transform:none}
+}
+@media(max-width:360px){ /* small phones (iPhone SE): tighter gaps so the slim row still fits */
+  .lay-e .ly-playbar{padding:0 6px;column-gap:4px}
+  .lay-e .ly-playbar .ly-transport{gap:4px}
+  .lay-e .ly-playbar .ly-cap-sep{margin:0 2px}
 }
 .ly-pb-left{display:flex;align-items:center;gap:2px}
 .ly-hist{display:flex;align-items:center;gap:2px}
