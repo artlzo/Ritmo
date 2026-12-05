@@ -1,23 +1,26 @@
-// Ritmo — Layout explorations (dawgie branch). Three ways to group the controls,
-// on desktop (>900px) only; phones keep the shipped layout.
+// Ritmo — desktop layouts (>900px; phones keep their own layout). C · Toolbar is
+// the default; the others stay one click away in ⋯ › Layout for comparing
+// (all four as first built: git tag layouts-abcd).
+//   ?layout=current  the original toolbar, before the layouts work
 //   ?layout=a  Sidebar: settings on the left, a playbar under the sheet, nothing on top
 //   ?layout=b  Inspector: transport in the top bar, settings in a tabbed panel on the right
 //   ?layout=c  Toolbar: one top bar — the transport, then the settings menus
 //   ?layout=d  Library: grooves as small sheets on the left, the inspector on the right,
 //              the song (a strip of its sections) and the playbar under the grid
-// Pick one from ⋯ › Layout. Each layout moves the existing controls (their ids and
+// Pick one from ⋯ › Layout (or add ?layout=… to the address). Each layout moves the existing controls (their ids and
 // listeners travel with them), so nothing is wired twice. Switching reloads the
 // page and carries the groove over in sessionStorage.
 //
 // The pieces they all share:
-//   transport  one tray: Play · − 80 BPM + · metronome (on/off + ▾ for the rate)
+//   transport  Play, then one tray: − 80 BPM + · metronome (on/off + ▾ for the rate)
 //   menus      quiet buttons with a ▾ that sit in a tray like a segmented control;
 //              the one that's open is raised, like a selected segment
 //   Copy image the one filled button (copying the notation is what Ritmo is for)
-//   the grid   rows are added from a ＋ under the row labels (Stickings, Toms), and
-//              an edit bar over it: undo · redo … Clear. Practice is permutations only.
+//   the grid   rows are added from a ＋ under the row labels (Stickings, Toms); on
+//              that same line, right-aligned: undo · redo · Clear. Practice is permutations only.
+//   details    the title (and author) as text with a pencil; both open a small modal
 
-const LAYOUTS=[{id:'',nm:'Current'},{id:'a',nm:'Sidebar'},{id:'b',nm:'Inspector'},{id:'c',nm:'Toolbar'},{id:'d',nm:'Library'}];
+const LAYOUTS=[{id:'current',nm:'Original'},{id:'a',nm:'Sidebar'},{id:'b',nm:'Inspector'},{id:'c',nm:'Toolbar'},{id:'d',nm:'Library'}];
 let LAYOUT='';
 
 const lq=s=>document.querySelector(s);
@@ -29,8 +32,8 @@ const ctrlOf=sel=>lq(sel).closest('.tb-ctrl');
 function wireLayouts(){
   restoreCarry();
   buildLayoutPicker();
-  const q=new URLSearchParams(location.search).get('layout')||'';
-  if(!q||!LAYOUTS.some(l=>l.id===q)||innerWidth<=900) return;
+  const q=layoutParam();
+  if(q==='current'||!LAYOUTS.some(l=>l.id===q)||innerWidth<=900) return;
   LAYOUT=q;
   document.body.classList.add('lay','lay-'+q);
   layoutCommon();
@@ -42,8 +45,10 @@ function wireLayouts(){
 }
 
 /* ─── switching ─── */
+const DEFAULT_LAYOUT='c';
+function layoutParam(){return new URLSearchParams(location.search).get('layout')||DEFAULT_LAYOUT}
 function buildLayoutPicker(){
-  const more=lq('#pop-more'),q=new URLSearchParams(location.search).get('layout')||'';
+  const more=lq('#pop-more'),q=layoutParam();
   const box=mk('div','ly-pick');
   box.innerHTML='<div class="pop-div"></div><span class="pop-cap">Layout</span><div class="seg" id="segLayout">'+
     LAYOUTS.map(l=>`<button class="seg-b${l.id===q?' on':''}" type="button" data-lay="${l.id}">${l.nm}</button>`).join('')+'</div>';
@@ -51,7 +56,7 @@ function buildLayoutPicker(){
   box.querySelectorAll('[data-lay]').forEach(b=>b.addEventListener('click',()=>{
     try{sessionStorage.setItem('ritmo.carry',JSON.stringify({S,t:lq('#titleIn').value,a:lq('#authorIn').value}))}catch(e){}
     const u=new URL(location.href);
-    if(b.dataset.lay) u.searchParams.set('layout',b.dataset.lay); else u.searchParams.delete('layout');
+    if(b.dataset.lay!==DEFAULT_LAYOUT) u.searchParams.set('layout',b.dataset.lay); else u.searchParams.delete('layout');
     location.href=u.toString();
   }));
 }
@@ -81,14 +86,14 @@ function trayBtn(btn,icon,label,opts={}){
 }
 let LY={};
 function layoutCommon(){
-  // Score title + author, in place of the ⓘ button
-  const t=lq('#titleIn'),a=lq('#authorIn');
-  t.placeholder='Untitled groove';a.placeholder='Add author';
-  t.setAttribute('aria-label','Title');a.setAttribute('aria-label','Author');
-  LY.meta=mk('div','ly-meta');LY.meta.append(t,a);
+  // Score title + author as text, with a pencil; both open the details modal
+  LY.meta=mk('button','ly-meta');LY.meta.type='button';LY.meta.title='Edit title and author';
+  LY.meta.innerHTML='<span class="ly-meta-txt"><span class="ly-meta-t"></span><span class="ly-meta-a"></span></span><span class="ly-meta-pen">'+ico('pencil-simple')+'</span>';
+  LY.meta.addEventListener('click',openDetails);
+  buildDetailsModal();
   ctrlOf('#detailsBtn').classList.add('ly-gone');
-  // Transport tray: Play · − 80 BPM + · metronome ▾
-  LY.transport=mk('div','ly-cap ly-transport');
+  // Transport: Play, then a tray: − 80 BPM + · metronome ▾
+  LY.transport=mk('div','ly-transport');const tray=mk('div','ly-cap ly-tempo');
   const bpm=mk('div','ly-bpm'),row=lq('#pop-bpm .pop-row');
   ['#bpmDn','#bpmV','#bpmUp'].forEach(id=>bpm.appendChild(row.querySelector(id)));
   bpm.insertBefore(mk('span','ly-bpm-u','BPM'),bpm.querySelector('#bpmUp'));
@@ -106,7 +111,8 @@ function layoutCommon(){
   wirePop(car);
   LY.met.append(LY.metTog,car,metPop);
   ctrlOf('#metBtn').classList.add('ly-gone');
-  LY.transport.append(lq('#playBtn'),bpm,mk('span','ly-cap-sep'),LY.met);
+  tray.append(bpm,mk('span','ly-cap-sep'),LY.met);
+  LY.transport.append(lq('#playBtn'),tray);
   // Swing (the tempo popover is gone)
   LY.swing=mk('div','ly-field');LY.swing.append(lq('#swingRow'),lq('#swingR'));
   ctrlOf('[data-pop="bpm"]').classList.add('ly-gone');
@@ -116,7 +122,7 @@ function layoutCommon(){
   lq('#pop-more').insertBefore(mk('div','pop-div'),pick);lq('#pop-more').insertBefore(acts,pick);
   // Output: Share ▾ (quiet) and Copy image (the one filled button)
   const cp=lq('#copyPngBtn');cp.className='ly-primary';cp.innerHTML=ico('image')+'<span>Copy image</span>';
-  trayBtn(lq('#exportBtn'),'export','Share');lq('#exportBtn').classList.add('ly-ghost');
+  trayBtn(lq('#exportBtn'),'export','Share');lq('#exportBtn').classList.add('ly-outline');
   lq('#moreBtn').className='ly-ib ly-ghost ly-icon';
   ctrlOf('#toolsBtn').classList.add('ly-gone');
 }
@@ -124,6 +130,7 @@ function syncLayout(){
   LY.metTog.classList.toggle('lit',S.met!=='off');
   const g=lq('#grooveDisp');if(g) g.textContent=S.tsNum+'/'+S.tsDen+' · '+subdivLabel();
   if(LY.refHist) LY.refHist();
+  syncMeta();
   const mx=lq('#mixBtn');if(mx) mx.classList.toggle('lit',MIX_CH.some(c=>MUTE[c.id]||MIX[c.id]!==80));
   const sr=lq('#swingR');if(sr) paintRange(sr);
 }
@@ -146,7 +153,6 @@ function practicePanels(){ return [asPanel(lq('#pop-perm'))]; }
 function gridExtras(){
   // ＋ under the row labels (like Beat Note): add the Stickings and Toms rows
   const _bg=buildGrid; buildGrid=function(){_bg();addRowBtn()};
-  addRowBtn();
   // Their label menus get "Remove row"
   const _rm=showRowMenu;
   showRowMenu=function(e,inst,lbl){
@@ -158,14 +164,13 @@ function gridExtras(){
     b.addEventListener('click',()=>{S[k]=false;syncAll();closeRowMenu()});
     openRowMenu.appendChild(b);
   };
-  // The edit bar: undo · redo … Clear, as wide as the grid
-  const dock=lq('#dock'),outer=lq('#gridOuter'),col=mk('div','ly-gridcol'),bar=mk('div','ly-gridbar');
-  dock.insertBefore(col,outer);
+  // The edit bar: undo · redo · Clear, on the ＋ row's line, under the grid's right end
+  const bar=mk('div','ly-gridbar');LY.gridbar=bar;
   const gb=(icon,title,fn,label)=>{const b=mk('button','ly-gb'+(label?' ly-gb-txt':''),ico(icon)+(label?`<span>${label}</span>`:''));b.type='button';b.title=title;b.addEventListener('click',fn);return b};
   LY.undo=gb('arrow-counter-clockwise','Undo (⌘Z)',()=>undo());
   LY.redo=gb('arrow-clockwise','Redo (⌘Y)',()=>redo());
-  bar.append(LY.undo,LY.redo,mk('span','ly-gb-sp'),gb('trash','Clear all notes',()=>lq('#clearBtn').click(),'Clear'));
-  col.append(bar,outer);
+  bar.append(LY.undo,LY.redo,mk('span','ly-gb-sep'),gb('trash','Clear all notes',()=>lq('#clearBtn').click(),'Clear'));
+  addRowBtn();
   LY.refHist=()=>{LY.undo.disabled=!undoStack.length;LY.redo.disabled=!redoStack.length};
   // cell clicks push undo without a full sync
   document.addEventListener('pointerup',()=>setTimeout(LY.refHist));
@@ -176,7 +181,7 @@ function addRowBtn(){
   const row=mk('div','g-add-row'),b=mk('button','g-add',ico('plus'));
   b.type='button';b.title='Add a row';b.setAttribute('aria-label','Add a row');
   b.addEventListener('click',e=>showAddMenu(e,b));
-  row.appendChild(b);seg.appendChild(row);
+  row.appendChild(b);if(LY.gridbar) row.appendChild(LY.gridbar);seg.appendChild(row);
 }
 function showAddMenu(e,btn){
   e.stopPropagation();
@@ -485,4 +490,31 @@ function renameSection(el,i){
     if(keep&&v) SONG.sections[i].nm=v;storeSong();renderSong()};
   el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();el.blur()}if(e.key==='Escape'){el.textContent=SONG.sections[i].nm;el.blur()}});
   el.addEventListener('blur',()=>done(true),{once:true});
+}
+
+/* ─── score details: a small modal ─── */
+function buildDetailsModal(){
+  const t=lq('#titleIn'),a=lq('#authorIn');
+  t.placeholder='Untitled groove';a.placeholder='Author';
+  const ov=mk('div','ly-modal-ov');ov.hidden=true;
+  const m=mk('div','ly-modal');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','lyDetT');
+  m.innerHTML='<div class="ly-modal-h" id="lyDetT">Score details</div><p class="ly-modal-p">Shown on the sheet and on the image you copy.</p>';
+  const f=(lbl,inp)=>{const l=mk('label','ly-fld');l.appendChild(mk('span','ly-fld-l',lbl));l.appendChild(inp);return l};
+  const done=mk('button','ly-primary ly-modal-done','Done');done.type='button';
+  const foot=mk('div','ly-modal-f');foot.appendChild(done);
+  m.append(f('Title',t),f('Author',a),foot);ov.appendChild(m);document.body.appendChild(ov);
+  LY.modal=ov;
+  const close=()=>{ov.hidden=true;syncMeta();LY.meta.focus()};
+  done.addEventListener('click',close);
+  ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});
+  ov.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'||(e.key==='Enter'&&e.target.tagName==='INPUT'))close()});
+  [t,a].forEach(i=>i.addEventListener('input',syncMeta));
+}
+function openDetails(){closePops(null);LY.modal.hidden=false;const t=lq('#titleIn');t.focus();t.select()}
+function syncMeta(){
+  if(!LY.meta) return;
+  const t=lq('#titleIn').value.trim(),a=lq('#authorIn').value.trim();
+  const tt=LY.meta.querySelector('.ly-meta-t'),aa=LY.meta.querySelector('.ly-meta-a');
+  tt.textContent=t||'Untitled groove';tt.classList.toggle('ly-ph',!t);
+  aa.textContent=a;aa.hidden=!a;
 }

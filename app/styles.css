@@ -453,38 +453,64 @@ body.grid-hidden .grid-outer{height:0;overflow:hidden}
 .ly-dot{display:none;width:6px;height:6px;border-radius:50%;background:var(--pri);margin-left:-2px}
 .lay .ly-ib.lit .ly-dot{display:block}
 /* ghost: the same button with no tray behind it (Share, ⋯) */
-.lay .ly-ghost{height:32px}
+.lay .ly-ghost{height:var(--ctl-h)}
+.lay .ly-ib.ly-icon.ly-ghost{width:var(--ctl-h)}
+/* Share: outlined, a step below the filled Copy image */
+.lay .ly-ib.ly-outline{height:var(--ctl-h);padding:0 10px 0 12px;border:1px solid var(--brd);border-radius:var(--r);background:var(--surf);box-shadow:var(--sh-xs);color:var(--pri)}
+.lay .ly-ib.ly-outline:hover{background:var(--surf);border-color:var(--brd-h)}
+.lay .ly-ib.ly-outline.on{background:var(--bg-c);box-shadow:none}
+.lay .ly-ib .ly-lbl{font-weight:var(--fw-medium)}
+/* focus: one quiet ring, keyboard only — never the browser's blue */
+.lay button:focus,.ly-modal button:focus{outline:none}
+.lay button:focus-visible,.ly-modal button:focus-visible{outline:2px solid var(--brd-h);outline-offset:2px}
 /* Copy image: the one filled button */
-.ly-primary{display:inline-flex;align-items:center;gap:var(--sp-2);height:32px;padding:0 var(--sp-3);border:0;border-radius:var(--r);background:var(--pri);color:var(--on-pri);font-family:inherit;font-weight:var(--fw-medium);font-size:var(--fs-sm);cursor:pointer;box-shadow:var(--sh-xs);white-space:nowrap;transition:background .12s,transform .08s}
+.ly-primary{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--ctl-h);padding:0 var(--sp-3);border:0;border-radius:var(--r);background:var(--pri);color:var(--on-pri);font-family:inherit;font-weight:var(--fw-medium);font-size:var(--fs-sm);cursor:pointer;box-shadow:var(--sh-xs);white-space:nowrap;transition:background .12s,transform .08s}
 .ly-primary:hover{background:var(--pri-h)}
 .ly-primary:active{transform:scale(.98)}
 .ly-primary .ph{font-size:16px}
 
 /* transport: Play · − 80 BPM + · metronome ▾ */
-.lay .ly-transport .tb-play{width:30px;height:30px;min-width:30px;padding:0;margin:0 var(--sp-1) 0 0;border-radius:7px;box-shadow:var(--sh-xs)}
+.ly-transport{display:flex;align-items:center;gap:var(--sp-2)}
+.lay .ly-transport .tb-play{width:var(--ctl-h);height:var(--ctl-h);min-width:var(--ctl-h);padding:0;margin:0;border-radius:10px;box-shadow:none} /* on its own, the same size and corners as the trays */
 .lay .ly-transport .tb-play .ph-fill{font-size:14px}
 .ly-bpm{display:flex;align-items:center}
 .ly-bpm .pop-step{width:30px;height:30px;border:0;border-radius:7px;background:transparent;box-shadow:none;color:var(--mut)}
 .ly-bpm .pop-step:hover{background:var(--hov-soft);color:var(--pri)}
 .ly-bpm .pop-step .ph{font-size:12px}
-.ly-bpm .pop-bpm-v{width:30px;height:30px;padding:0;font-size:var(--fs-sm);font-weight:var(--fw-semi);text-align:right;border-radius:var(--rs)}
-.ly-bpm .pop-bpm-v:focus{background:var(--seg-on);box-shadow:var(--seg-on-sh)}
-.ly-bpm-u{font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--mut);padding:0 2px 0 4px}
+.ly-bpm .pop-bpm-v{width:38px;height:26px;padding:0;font-size:var(--fs-sm);font-weight:var(--fw-semi);text-align:center;border-radius:var(--rs);transition:background .12s,box-shadow .12s}
+.ly-bpm .pop-bpm-v:hover{background:var(--hov-soft)}
+.ly-bpm .pop-bpm-v:focus{background:var(--surf);box-shadow:0 0 0 1px var(--brd-h)} /* a plain field edge while typing: no raised pill */
+.ly-bpm-u{font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--mut);padding:0 4px 0 2px}
 .ly-split{display:flex;gap:0}
 .lay .ly-split .ly-car-btn{width:20px;padding:0;justify-content:center}
 .lay .ly-split .ly-car-btn .ly-car{margin:0}
 .lay .ly-split .ly-icon{color:var(--mut)}
-.lay .ly-split .ly-icon.lit{background:var(--seg-on);color:var(--pri);box-shadow:var(--seg-on-sh)}
+.lay .ly-split{border-radius:7px;transition:background .12s,box-shadow .12s}
+.lay .ly-split .ly-icon.lit{color:var(--pri)}
+.lay .ly-split:has(.ly-icon.lit),.lay .ly-split:has(.ly-car-btn.on){background:var(--seg-on);box-shadow:var(--seg-on-sh)} /* toggle + ▾ read as one chip */
+.lay .ly-split .ly-ib.on,.lay .ly-split:has(.ly-icon.lit) .ly-ib:hover,.lay .ly-split:has(.ly-car-btn.on) .ly-ib:hover{background:transparent;box-shadow:none}
 
-/* score title + author, inline; a ring shows on hover without moving the text */
-.ly-meta{display:flex;flex-direction:column;justify-content:center;min-width:0}
-.ly-meta .meta-in{height:auto;width:200px;margin:0;padding:0;border:0;border-radius:3px;background:transparent;box-shadow:none;text-overflow:ellipsis;transition:box-shadow .12s,background .12s}
-.ly-meta .meta-in:hover{background:var(--hov-soft);box-shadow:0 0 0 4px var(--hov-soft)}
-.ly-meta .meta-in:focus{background:var(--surf);box-shadow:0 0 0 4px var(--surf),0 0 0 5px var(--brd-h)}
-.ly-meta #titleIn{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-semi);letter-spacing:-.006em;color:var(--pri)}
-.ly-meta #titleIn::placeholder{color:var(--pri)}
-.ly-meta #authorIn{font-size:var(--fs-xs);line-height:var(--lh-xs);color:var(--mut)}
-.ly-meta #authorIn::placeholder{color:var(--mut)}
+/* score title + author: text with a pencil; the whole thing opens the details modal */
+.ly-meta{display:flex;align-items:center;gap:var(--sp-2);min-width:0;max-width:280px;padding:4px 8px;border:0;border-radius:var(--r);background:transparent;font-family:inherit;text-align:left;cursor:pointer;transition:background .12s}
+.ly-meta:hover{background:var(--hov-soft)}
+.ly-meta-txt{display:flex;flex-direction:column;min-width:0}
+.ly-meta-t{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-semi);letter-spacing:-.006em;color:var(--pri);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ly-meta-t.ly-ph{color:var(--mut);font-weight:var(--fw-medium)}
+.ly-meta-a{font-size:var(--fs-xs);line-height:var(--lh-xs);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ly-meta-pen{display:flex;flex-shrink:0;color:var(--fnt);transition:color .12s}
+.ly-meta-pen .ph{font-size:14px}
+.ly-meta:hover .ly-meta-pen{color:var(--pri)}
+
+/* the details modal */
+.ly-modal-ov{position:fixed;inset:0;z-index:900;display:flex;align-items:flex-start;justify-content:center;padding:14vh 16px 16px;background:var(--dim)}
+.ly-modal-ov[hidden]{display:none}
+.ly-modal{width:400px;max-width:100%;display:flex;flex-direction:column;gap:var(--sp-4);padding:20px;border-radius:12px;background:var(--surf);box-shadow:var(--sh-lg),0 0 0 1px var(--card-edge)}
+.ly-modal-h{font-size:var(--fs-base);line-height:24px;font-weight:var(--fw-semi);color:var(--pri)}
+.ly-modal-p{margin:-12px 0 0;font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut)}
+.ly-fld{display:flex;flex-direction:column;gap:6px}
+.ly-fld-l{font-size:var(--fs-xs);line-height:var(--lh-xs);font-weight:var(--fw-medium);color:var(--sec)}
+.ly-fld .meta-in{margin:0}
+.ly-modal-f{display:flex;justify-content:flex-end;padding-top:var(--sp-1)}
 
 /* panel blocks (the sidebar's sections, the inspector's tabs) */
 .ly-blk{display:flex;flex-direction:column}
@@ -524,9 +550,10 @@ body.grid-hidden .grid-outer{height:0;overflow:hidden}
 .ly-side-head .logo{font-size:var(--fs-lg);font-weight:var(--fw-medium);color:var(--pri);letter-spacing:-.03em}
 .ly-side .pop.pop-tr{left:0;right:auto} /* opens into the room on the right */
 .ly-side-meta{padding:var(--sp-2) 20px 20px;flex-shrink:0}
-.ly-side-meta .meta-in{width:100%}
-.ly-side-meta #titleIn{font-size:20px;line-height:28px;letter-spacing:-.015em}
-.ly-side-meta #authorIn{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.ly-side-meta{padding-left:12px;padding-right:12px}
+.ly-side-meta .ly-meta{max-width:none;width:100%;justify-content:space-between}
+.ly-side-meta .ly-meta-t{font-size:20px;line-height:28px;letter-spacing:-.015em}
+.ly-side-meta .ly-meta-a{font-size:var(--fs-sm);line-height:var(--lh-sm)}
 .ly-side-scroll{flex:1;min-height:0;overflow-y:auto;border-top:1px solid var(--brd)}
 .ly-sec+.ly-sec{border-top:1px solid var(--brd-lt)}
 .ly-sec>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 20px;font-size:var(--fs-sm);font-weight:var(--fw-semi);color:var(--pri);cursor:pointer;user-select:none;transition:background .12s}
@@ -544,7 +571,8 @@ body.grid-hidden .grid-outer{height:0;overflow:hidden}
 /* B · Inspector */
 .lay-b .main,.lay-d .main{flex-direction:row}
 .ly-work{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
-.lay .topbar .ly-meta{margin-left:var(--sp-4);padding-left:var(--sp-4);border-left:1px solid var(--brd);height:28px}
+.lay .topbar .ly-meta{position:relative;margin-left:21px}
+.lay .topbar .ly-meta::before{content:'';position:absolute;left:-12px;top:50%;width:1px;height:20px;margin-top:-10px;background:var(--brd)} /* Ritmo | title */
 .lay .toolbar{gap:var(--sp-2)}
 .lay .tb-actions{gap:var(--sp-1)}
 .ly-insp{width:312px;flex-shrink:0;display:flex;flex-direction:column;min-height:0;background:var(--bg);border-left:1px solid var(--brd)}
@@ -562,9 +590,8 @@ body.grid-hidden .grid-outer{height:0;overflow:hidden}
 .lay-c #pop-groove .ly-row{font-size:var(--fs-sm)}
 
 /* the grid, in every layout: an edit bar over it (undo · redo … Clear) and a ＋ under the row labels */
-.ly-gridcol{display:inline-flex;flex-direction:column;gap:0;max-width:100%;min-width:0}
-.ly-gridbar{display:flex;align-items:center;gap:2px;margin-left:-6px}
-.ly-gb-sp{flex:1}
+.ly-gridbar{position:sticky;right:0;z-index:2;margin-left:auto;display:flex;align-items:center;gap:2px;padding-left:var(--sp-2);background:var(--bg)}
+.ly-gb-sep{width:1px;height:16px;margin:0 var(--sp-1);background:var(--brd)}
 .ly-gb{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;min-width:28px;padding:0 6px;border:0;border-radius:var(--rs);background:transparent;color:var(--sec);font-family:inherit;font-size:var(--fs-xs);font-weight:var(--fw-medium);cursor:pointer;transition:background .12s,color .12s}
 .ly-gb:hover:not(:disabled){background:var(--hov-soft);color:var(--pri)}
 .ly-gb:disabled{color:var(--fnt);cursor:default}
@@ -572,7 +599,7 @@ body.grid-hidden .grid-outer{height:0;overflow:hidden}
 .ly-gb-txt{padding:0 8px 0 6px;color:var(--mut)}
 .ly-gb-txt .ph{font-size:14px}
 body.grid-hidden .ly-gridbar{display:none}
-.g-add-row{display:flex;height:24px;margin-top:3px}
+.g-add-row{display:flex;align-items:center;height:28px;margin-top:5px}
 .g-add{position:sticky;left:0;z-index:2;width:34px;height:24px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--brd);border-radius:var(--rs);background:var(--bg);color:var(--mut);cursor:pointer;transition:border-color .12s,color .12s,background .12s}
 .g-add:hover{border-color:var(--brd-h);color:var(--pri);background:var(--bg-c)}
 .g-add .ph{font-size:14px}
