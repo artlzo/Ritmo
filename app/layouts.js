@@ -317,7 +317,7 @@ function layoutE(){
   // Metronome: on/off in the playbar next to BPM (it runs the whole song, not just the grid);
   // what it clicks on is part of Groove (picking one turns it on)
   LY.met.querySelector('.ly-car-btn').remove();
-  scroll.append(sideSec('Groove',true,[...groovePanel(),lyBlock('Metronome',LY.met.querySelector('#segMetRate'))]),sideSec('Practice',false,practicePanels()),libSec);
+  scroll.append(sideSec('Groove',true,[...groovePanel(),lyBlock('Metronome',LY.met.querySelector('#segMetRate'),LY.met.querySelector('#metMore'))]),sideSec('Practice',false,practicePanels()),libSec);
   const main=lq('.main');
   playbar(main);
   // the playbar's left end: show the sidebar (when it's folded away)

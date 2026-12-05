@@ -202,6 +202,8 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,s
 .pop-bpm-v::-webkit-inner-spin-button,.pop-bpm-v::-webkit-outer-spin-button{-webkit-appearance:none}
 .pop-lbl{display:flex;justify-content:space-between;font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--mut);line-height:var(--lh-xs);margin-bottom:var(--sp-3)}
 .pop-lbl.off{opacity:.38}
+.pop-lbl.met-acc{align-items:center;cursor:pointer}
+#metMore .seg{margin-bottom:var(--sp-3)}
 .rng:disabled{opacity:.4;cursor:not-allowed}
 .pop-ts-row{display:flex;align-items:flex-end;gap:var(--sp-2)}
 .pop-field{display:flex;flex-direction:column;gap:var(--sp-2)}
