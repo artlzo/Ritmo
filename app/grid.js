@@ -119,7 +119,7 @@ function showCtx(e,inst,step){
   const bnd=document.body.getBoundingClientRect();
   m.style.left=Math.min(e.clientX,bnd.width-140)+'px';
   m.style.top=Math.min(e.clientY,bnd.height-200)+'px';
-  m.style.display='block';
+  m.style.display='block';keepInView(m);
 }
 
 let openRowMenu=null;
@@ -135,6 +135,7 @@ function showRowMenu(e,inst,lbl){
   m.style.left=r.right+4+'px';
   m.style.top=r.top+'px';
   document.body.appendChild(m);
+  keepInView(m);
   openRowMenu=m;
 }
 function closeRowMenu(){if(openRowMenu){openRowMenu.remove();openRowMenu=null}}

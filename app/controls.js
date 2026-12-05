@@ -180,9 +180,28 @@ let gridHidden=false;
 function setGridHidden(h){
   gridHidden=h;
   document.body.classList.toggle('grid-hidden',h);
-  document.getElementById('dockTabLbl').textContent=h?'Show grid':'Hide grid';
-  document.getElementById('dockTab').title=h?'Show the grid to edit':'Hide the grid to see the whole sheet';
+  const lbl=document.getElementById('dockTabLbl'),tab=document.getElementById('dockTab');
+  if(lbl) lbl.textContent=h?'Show grid':'Hide grid';
+  if(tab){tab.title=h?'Show the grid to edit':'Hide the grid to see the whole sheet';tab.setAttribute('aria-expanded',String(!h));}
   if(!h) alignAddMeasure(); // it may have been rebuilt while hidden, when there was nothing to measure
+}
+
+// Keep a popover or menu inside the screen, 8px from every edge. CSS places a
+// popover next to its button, which can push it past a phone's edge (the ⋯ menu
+// in the sidebar drawer did: Light and Dark were off screen). Uses the CSS
+// translate property, so it adds to whatever transform the popover already has.
+function keepInView(el){
+  if(!el) return;
+  el.style.translate='';
+  const r=el.getBoundingClientRect();
+  if(!r.width) return;
+  const m=8,W=document.documentElement.clientWidth,H=window.innerHeight;
+  let dx=0,dy=0;
+  if(r.right>W-m) dx=W-m-r.right;
+  if(r.left+dx<m) dx=m-r.left;
+  if(r.bottom>H-m) dy=H-m-r.bottom;
+  if(r.top+dy<m) dy=m-r.top;
+  if(dx||dy) el.style.translate=Math.round(dx)+'px '+Math.round(dy)+'px';
 }
 
 function closePops(except){
@@ -198,6 +217,7 @@ function wirePopovers(){
       closePops(willOpen?id:null);
       pop.classList.toggle('open',willOpen);
       btn.classList.toggle('on',willOpen);
+      if(willOpen) keepInView(pop);
     });
   });
   document.querySelectorAll('.pop').forEach(p=>p.addEventListener('click',e=>e.stopPropagation()));

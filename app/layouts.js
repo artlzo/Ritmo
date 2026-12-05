@@ -18,9 +18,11 @@
 //   menus      quiet buttons with a ▾ that sit in a tray like a segmented control;
 //              the one that's open is raised, like a selected segment
 //   Copy image the one filled button (copying the notation is what Ritmo is for)
-//   the grid   rows are added from a ＋ under the row labels (Stickings, Toms); on
-//              that same line, right-aligned: undo · redo · Clear. Practice is permutations only.
+//   the grid   its own toolbar on top, one bar with it: fold the grid · (Studio: the
+//              song's sections as tabs) · undo · redo · ⋯ (Stickings, Toms, Clear).
+//              Practice is permutations only.
 //   details    the title (and author) as text with a pencil; both open a small modal
+//   settings   the gear: a small modal (Appearance)
 
 const LAYOUTS=[{id:'current',nm:'Original'},{id:'a',nm:'Sidebar'},{id:'b',nm:'Inspector'},{id:'c',nm:'Toolbar'},{id:'d',nm:'Library'},{id:'e',nm:'Studio'}];
 let LAYOUT='';
@@ -41,6 +43,7 @@ function wireLayouts(){
   layoutCommon();
   ({a:layoutA,b:layoutB,c:layoutC,d:layoutD,e:layoutE})[q]();
   gridExtras();
+  buildSettings();
   const _sync=syncControls; syncControls=function(){_sync();syncLayout()};
   syncLayout();
   if(typeof alignNotation==='function') requestAnimationFrame(alignNotation);
@@ -78,6 +81,7 @@ function wirePop(btn){
     e.stopPropagation();
     const id=btn.dataset.pop,pop=document.getElementById('pop-'+id),open=!pop.classList.contains('open');
     closePops(open?id:null);pop.classList.toggle('open',open);btn.classList.toggle('on',open);
+    if(open) keepInView(pop);
   });
 }
 // Turn an existing button into a tray button: icon · label · (dot when something in it is on) · ▾
@@ -118,21 +122,23 @@ function layoutCommon(){
   // Swing (the tempo popover is gone)
   LY.swing=mk('div','ly-field');LY.swing.append(lq('#swingRow'),lq('#swingR'));
   ctrlOf('[data-pop="bpm"]').classList.add('ly-gone');
-  // Clear all → the ⋯ menu
-  const clr=lq('#tlClear');clr.className='pop-act';
-  const pick=lq('#pop-more .ly-pick'),acts=mk('div','pop-acts ly-more-acts');acts.appendChild(clr);
-  lq('#pop-more').insertBefore(mk('div','pop-div'),pick);lq('#pop-more').insertBefore(acts,pick);
   // Output: Share ▾ (quiet) and Copy image (the one filled button)
   const cp=lq('#copyPngBtn');cp.className='ly-primary';cp.innerHTML=ico('image')+'<span>Copy image</span>';
   trayBtn(lq('#exportBtn'),'export','Share',{caret:false});lq('#exportBtn').classList.add('ly-outline');
   lq('#shareBtn').classList.add('ly-gone'); // no Copy link
   lq('#moreBtn').className='ly-ib ly-ghost ly-icon';
+  // Settings: a gear beside ⋯ (it travels with it); Studio's ⋯ had nothing else left, so it goes
+  LY.gear=mk('button','ly-ib ly-ghost ly-icon',ico('gear-six'));LY.gear.type='button';LY.gear.id='settingsBtn';
+  LY.gear.title='Settings';LY.gear.setAttribute('aria-label','Settings');LY.gear.setAttribute('aria-haspopup','dialog');
+  LY.gear.addEventListener('click',e=>{e.stopPropagation();openSettings()});
+  ctrlOf('#moreBtn').insertBefore(LY.gear,lq('#moreBtn'));
+  if(LAYOUT==='e') lq('#moreBtn').classList.add('ly-gone');
   ctrlOf('#toolsBtn').classList.add('ly-gone');
 }
 function syncLayout(){
   LY.metTog.classList.toggle('lit',S.met!=='off');
-  const g=lq('#grooveDisp');if(g) g.textContent=S.tsNum+'/'+S.tsDen+' · '+subdivLabel();
   if(LY.refHist) LY.refHist();
+  const g=lq('#grooveDisp');if(g) g.textContent=S.tsNum+'/'+S.tsDen+' · '+subdivLabel();
   syncMeta();
   const mx=lq('#mixBtn');if(mx) mx.classList.toggle('lit',MIX_CH.some(c=>MUTE[c.id]||MIX[c.id]!==80));
   const sr=lq('#swingR');if(sr) paintRange(sr);
@@ -152,11 +158,12 @@ function groovePanel(){
 // Practice = permutations. (Stickings are a grid row now: ＋ under the row labels.)
 function practicePanels(){ return [asPanel(lq('#pop-perm'))]; }
 
-/* ─── the grid: rows you add, and an edit bar ─── */
+/* ─── the grid toolbar ─── one bar on top of the grid, in groups:
+   fold | undo · redo   ·   Stickings · Toms · Metronome · Sections   ·   Clear
+   The fold is the old Hide grid tab (#dockTab, setGridHidden). Sections shows or
+   hides the whole row of section cards (localStorage 'ritmo.songOff'). */
 function gridExtras(){
-  // ＋ under the row labels (like Beat Note): add the Stickings and Toms rows
-  const _bg=buildGrid; buildGrid=function(){_bg();addRowBtn()};
-  // Their label menus get "Remove row"
+  // The Stickings and Toms rows' label menus get "Remove row"
   const _rm=showRowMenu;
   showRowMenu=function(e,inst,lbl){
     _rm(e,inst,lbl);
@@ -166,54 +173,42 @@ function gridExtras(){
     const b=mk('button','ctx-i rm-mut',k==='showToms'?'Remove toms':'Remove row');b.type='button';
     b.addEventListener('click',()=>{S[k]=false;syncAll();closeRowMenu()});
     openRowMenu.appendChild(b);
+    keepInView(openRowMenu);
   };
-  // The edit bar: undo · redo · Clear, on the ＋ row's line, under the grid's right end
-  const bar=mk('div','ly-gridbar');LY.gridbar=bar;
-  const gb=(icon,title,fn,label)=>{const b=mk('button','ly-gb'+(label?' ly-gb-txt':''),ico(icon)+(label?`<span>${label}</span>`:''));b.type='button';b.title=title;b.addEventListener('click',fn);return b};
-  LY.undo=gb('arrow-counter-clockwise','Undo (⌘Z)',()=>undo());
-  LY.redo=gb('arrow-clockwise','Redo (⌘Y)',()=>redo());
-  const clear=gb('trash','Clear all notes',()=>lq('#clearBtn').click(),'Clear');
-  if(LY.histHome){ // E: undo · redo sit in the playbar, Clear stays by the grid…
-    bar.append(clear);
-    // …except on phones, where the playbar is one slim row: there they go back beside Clear
-    const phone=matchMedia('(max-width:640px)'),sep=mk('span','ly-gb-sep');
-    const place=()=>{
-      const p=phone.matches;
-      [LY.undo,LY.redo].forEach(b=>{b.className=p?'ly-gb':'ly-ib ly-icon ly-ghost'});
-      if(p) bar.prepend(LY.undo,LY.redo,sep); else {LY.histHome.append(LY.undo,LY.redo);sep.remove()}
-    };
-    place();phone.addEventListener('change',place);
-  } else bar.append(LY.undo,LY.redo,mk('span','ly-gb-sep'),clear);
-  addRowBtn();
-  LY.refHist=()=>{LY.undo.disabled=!undoStack.length;LY.redo.disabled=!redoStack.length};
+  const gt=mk('div','gt');gt.id='gridTools';gt.setAttribute('role','toolbar');gt.setAttribute('aria-label','Grid');
+  const dock=lq('#dock');dock.insertBefore(gt,dock.firstChild);
+  const btn=(icon,title,fn,label,cls)=>{
+    const b=mk('button','gt-b'+(cls?' '+cls:''),ico(icon)+(label?`<span class="gt-lbl">${label}</span>`:''));
+    b.type='button';b.title=title;b.setAttribute('aria-label',label||title);b.addEventListener('click',fn);return b};
+  // fold | undo · redo
+  const left=mk('div','gt-grp gt-left');
+  const fold=lq('#dockTab');fold.className='gt-b gt-fold';fold.innerHTML=ico('caret-down'); // keeps its id and listener
+  fold.setAttribute('aria-label','Show or hide the grid');fold.setAttribute('aria-expanded',String(!gridHidden));
+  LY.undo=btn('arrow-counter-clockwise','Undo (⌘Z)',()=>undo());
+  LY.redo=btn('arrow-clockwise','Redo (⌘Y)',()=>redo());
+  left.append(fold,mk('span','gt-sep'),LY.undo,LY.redo);
+  // what's shown and heard: on / off
+  const tog=mk('div','gt-grp gt-mid');
+  const t=(icon,label,title,fn)=>{const b=btn(icon,title,fn,label,'gt-tog');b.setAttribute('aria-pressed','false');tog.appendChild(b);return b};
+  LY.gtStick=t('hand-tap','Stickings','Stickings row on / off',()=>{S.showStick=!S.showStick;syncAll()});
+  LY.gtToms=t('circles-three','Toms','Toms rows on / off',()=>{S.showToms=!S.showToms;syncAll()});
+  if(LY.song) LY.gtSec=t('cards','Sections','Show or hide the song sections',()=>{setSongOff(!songOff());LY.refHist()});
+  // Clear, on its own at the end
+  const end=mk('div','gt-grp gt-end');
+  end.appendChild(btn('trash','Clear all notes',()=>lq('#clearBtn').click(),'Clear'));
+  gt.append(left,tog,end);
+  LY.refHist=()=>{
+    LY.undo.disabled=!undoStack.length;LY.redo.disabled=!redoStack.length;
+    [[LY.gtStick,S.showStick],[LY.gtToms,S.showToms],[LY.gtSec,!songOff()]].forEach(([b,on])=>{if(!b) return;b.classList.toggle('lit',on);b.setAttribute('aria-pressed',String(on))});
+  };
+  LY.refHist();
   // cell clicks push undo without a full sync
   document.addEventListener('pointerup',()=>setTimeout(LY.refHist));
   document.addEventListener('keyup',LY.refHist);
 }
-function addRowBtn(){
-  const seg=lq('#gridWrap .g-seg');if(!seg) return;
-  const row=mk('div','g-add-row'),b=mk('button','g-add',ico('plus'));
-  b.type='button';b.title='Add a row';b.setAttribute('aria-label','Add a row');
-  b.addEventListener('click',e=>showAddMenu(e,b));
-  row.appendChild(b);if(LY.gridbar) row.appendChild(LY.gridbar);seg.appendChild(row);
-}
-function showAddMenu(e,btn){
-  e.stopPropagation();
-  const was=openRowMenu&&openRowMenu.classList.contains('add-menu');closeRowMenu();if(was) return;
-  const m=mk('div','row-menu open add-menu');
-  m.appendChild(mk('div','rm-cap','Rows'));
-  [['showStick','Stickings'],['showToms','Toms']].forEach(([k,nm])=>{
-    const it=mk('button','ctx-i rm-chk'+(S[k]?' on':''),`<span class="rm-ck">${ico('check')}</span><span>${nm}</span>`);it.type='button';
-    it.addEventListener('click',()=>{S[k]=!S[k];syncAll();closeRowMenu()});
-    m.appendChild(it);
-  });
-  m.appendChild(mk('div','rm-div'));
-  m.appendChild(mk('div','rm-note','Crash, ride and bell are hi-hat sounds: right-click a hi-hat cell.'));
-  document.body.appendChild(m);
-  const r=btn.getBoundingClientRect(); // the grid is at the bottom: open upward
-  m.style.left=r.left+'px';m.style.top=Math.max(8,r.top-m.offsetHeight-6)+'px';
-  openRowMenu=m;
-}
+const SONG_OFF_KEY='ritmo.songOff';
+function songOff(){return document.body.classList.contains('song-off')}
+function setSongOff(off){document.body.classList.toggle('song-off',off);try{localStorage.setItem(SONG_OFF_KEY,off?'1':'')}catch(e){}}
 
 // Panels shared by A, B and D
 function sideShell(){
@@ -232,7 +227,7 @@ function sideSec(name,open,nodes){
   const body=mk('div','ly-sec-body');nodes.forEach(n=>body.appendChild(n));d.appendChild(body);return d;
 }
 function playbar(parent){
-  const bar=mk('div','ly-playbar');parent.insertBefore(bar,parent.firstChild); // on top of the sheet
+  const bar=mk('div','ly-playbar');parent.insertBefore(bar,parent.firstChild);// on top of the sheet
   const out=mk('div','ly-out');out.append(ctrlOf('#exportBtn'),lq('#copyPngBtn'));
   bar.append(mk('div'),LY.transport,out);
 }
@@ -319,15 +314,13 @@ function layoutE(){
   LY.saveInList=true;
   const lib=libraryPanel(),libSec=sideSec('Library',true,[lib]);
   lib.querySelector('.ly-lib-head').remove();
-  // Metronome: the playbar keeps just on/off; what it clicks on is a sidebar section
+  // Metronome: on/off in the playbar next to BPM (it runs the whole song, not just the grid);
+  // what it clicks on is part of Groove (picking one turns it on)
   LY.met.querySelector('.ly-car-btn').remove();
-  const metPop=asPanel(LY.met.querySelector('#pop-met'));
-  metPop.querySelector('.pop-cap').textContent='Click';
-  metPop.insertBefore(mk('span','ly-blk-h','Clicks on'),metPop.querySelector('#segMetRate'));
-  scroll.append(sideSec('Groove',true,groovePanel()),sideSec('Metronome',true,[metPop]),sideSec('Practice',false,practicePanels()),libSec);
+  scroll.append(sideSec('Groove',true,[...groovePanel(),lyBlock('Metronome',LY.met.querySelector('#segMetRate'))]),sideSec('Practice',false,practicePanels()),libSec);
   const main=lq('.main');
   playbar(main);
-  // the playbar's left end: show the sidebar (when it's folded away), undo · redo
+  // the playbar's left end: show the sidebar (when it's folded away)
   const left=lq('.ly-playbar').firstElementChild;left.className='ly-pb-left';
   const open=mk('button','ly-ib ly-icon ly-ghost ly-side-open',ico('sidebar-simple'));open.type='button';open.title='Show the sidebar';
   const hide=mk('button','ly-ib ly-icon ly-ghost',ico('sidebar-simple'));hide.type='button';hide.title='Hide the sidebar';
@@ -344,12 +337,13 @@ function layoutE(){
   open.setAttribute('aria-label','Show the sidebar');hide.setAttribute('aria-label','Hide the sidebar');
   let off=false;try{off=localStorage.getItem('ritmo.sideOff')==='1'}catch(e){}
   if(off) document.body.classList.add('side-off');
-  const hist=mk('div','ly-hist');LY.histHome=hist;
-  left.append(open,hist);
+  left.append(open);
   const mxC=lq('#mixCtrl');mxC.classList.remove('m-hide');
   trayBtn(lq('#mixBtn'),'sliders-horizontal','Mixer',{caret:false});
   lq('.ly-playbar .ly-tempo').append(mk('span','ly-cap-sep'),mxC);
+  // the song's sections: a row of cards under the grid, each one edited on itself
   songStrip(main);
+  try{if(localStorage.getItem(SONG_OFF_KEY)==='1') document.body.classList.add('song-off')}catch(e){}
   // the ⋯ menu's library is now the sidebar
   const l2=lq('#sec-library'),cap=l2.previousElementSibling,div=cap&&cap.previousElementSibling;
   [l2,cap,div].forEach(n=>n&&n.classList.add('ly-gone'));
@@ -439,7 +433,7 @@ function cardMenu(btn,items){
   m.style.left=Math.min(r.left,innerWidth-w-8)+'px';
   // under the button, or above it when there's no room below (the song strip is at the bottom)
   m.style.top=(r.bottom+4+h>innerHeight-8?r.top-4-h:r.bottom+4)+'px';
-  openRowMenu=m;
+  keepInView(m);openRowMenu=m;
 }
 function renderLibList(){
   const L=LY.libList;if(!L) return;L.innerHTML='';
@@ -505,23 +499,27 @@ function openSection(i,first){
 }
 function renderSong(){
   const L=LY.song;L.innerHTML='';
-  const head=mk('div','ly-song-head',`<span class="ly-song-t">Song</span><span class="ly-song-n">${SONG.sections.length} section${SONG.sections.length>1?'s':''}</span>`);
   const row=mk('div','ly-song-row');
-  L.append(head,row);
+  if(LAYOUT!=='e') L.appendChild(mk('div','ly-song-head',`<span class="ly-song-t">Song</span><span class="ly-song-n">${SONG.sections.length} section${SONG.sections.length>1?'s':''}</span>`));
+  L.appendChild(row);
+  const n=SONG.sections.length;
   SONG.sections.forEach((sec,i)=>{
-    const c=mk('div','ly-sc'+(i===SONG.active?' on':''));c.tabIndex=0;c.setAttribute('role','button');
+    const on=i===SONG.active;
+    const c=mk('div','ly-sc'+(on?' on':''));c.tabIndex=0;c.setAttribute('role','button');
     const top=mk('div','ly-sc-top');
     const nm=mk('span','ly-sc-nm',sec.nm);
     top.append(mk('span','ly-sc-i',String(i+1)),nm);
-    const more=mk('button','ly-card-more ly-sc-more',ico('dots-three'));more.type='button';more.title='Section options';
+    const more=mk('button','ly-card-more ly-sc-more',ico('dots-three'));more.type='button';more.title=sec.nm+' options';more.setAttribute('aria-label',sec.nm+' options');
     c.append(top,mk('div','ly-sc-sheet',thumbSvg(sec.g)),more);
-    c.addEventListener('click',e=>{if(e.target.closest('.ly-sc-more')||nm.isContentEditable) return;if(i!==SONG.active) openSection(i)});
+    // a click picks the card; on the picked card, a click on its name renames it
+    c.addEventListener('click',e=>{if(e.target.closest('.ly-sc-more')||nm.isContentEditable) return;
+      if(i!==SONG.active) openSection(i); else if(e.target===nm) renameSection(nm,i)});
     c.addEventListener('keydown',e=>{if(nm.isContentEditable) return;if(e.key==='Enter'){e.preventDefault();openSection(i)}});
-    nm.addEventListener('dblclick',()=>renameSection(nm,i));
-    const n=SONG.sections.length;
+    if(!on) nm.addEventListener('dblclick',()=>renameSection(nm,i));
     more.addEventListener('click',e=>{e.stopPropagation();cardMenu(more,[
       ['Rename',()=>renameSection(nm,i)],
       ['Duplicate',()=>addSection(i,true)],
+      ['Clear notes',()=>{if(i!==SONG.active) openSection(i);lq('#clearBtn').click()}],
       ...(i>0?[['Move left',()=>moveSection(i,-1)]]:[]),
       ...(i<n-1?[['Move right',()=>moveSection(i,1)]]:[]),
       ...(n>1?[['Delete',()=>deleteSection(i),'rm-danger']]:[])])});
@@ -530,7 +528,7 @@ function renderSong(){
   const add=mk('button','ly-sc-add',ico('plus')+'<span>Section</span>');add.type='button';add.title='Add a section: a copy of the selected one, to change';
   add.addEventListener('click',()=>addSection(SONG.active,false));
   row.appendChild(add);
-  const on=row.querySelector('.ly-sc.on');if(on) on.scrollIntoView({block:'nearest',inline:'nearest'});
+  const cur=row.querySelector('.ly-sc.on');if(cur) cur.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 function nextSecName(){const used=SONG.sections.map(s=>s.nm);return SEC_NAMES.find(n=>!used.includes(n))||'Section '+(SONG.sections.length+1)}
 function addSection(from,dup){
@@ -557,6 +555,32 @@ function renameSection(el,i){
     if(keep&&v) SONG.sections[i].nm=v;storeSong();renderSong()};
   el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();el.blur()}if(e.key==='Escape'){el.textContent=SONG.sections[i].nm;el.blur()}});
   el.addEventListener('blur',()=>done(true),{once:true});
+}
+
+/* ─── settings: one small modal ─── Appearance (it used to be the ⋯ popover, which
+   opened off a phone's screen). The earlier layouts stay in A–C's ⋯ and at ?layout=… */
+function buildSettings(){
+  const ov=mk('div','ly-modal-ov ly-set-ov');ov.hidden=true;
+  const m=mk('div','ly-modal ly-settings');m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','lySetT');
+  m.appendChild(mk('div','ly-modal-h','Settings'));m.firstChild.id='lySetT';
+  const fld=(lbl,node)=>{const l=mk('div','ly-fld');l.append(mk('span','ly-fld-l',lbl),node);return l};
+  // Appearance: the real System / Light / Dark control (wireTheme's listeners travel with it)
+  const theme=lq('#segTheme'),cap=theme.previousElementSibling;
+  if(cap&&cap.classList.contains('pop-cap')) cap.remove();
+  const div=theme.nextElementSibling;if(div&&div.classList.contains('pop-div')) div.remove();
+  m.appendChild(fld('Appearance',theme));
+  const done=mk('button','ly-primary ly-modal-done','Done');done.type='button';
+  const foot=mk('div','ly-modal-f');foot.appendChild(done);m.appendChild(foot);
+  ov.appendChild(m);document.body.appendChild(ov);LY.settings=ov;
+  const close=()=>{ov.hidden=true;if(LY.gear&&LY.gear.offsetParent) LY.gear.focus()};
+  done.addEventListener('click',close);
+  ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});
+  ov.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close()}});
+}
+function openSettings(){
+  closePops(null);document.body.classList.remove('side-m'); // on a phone the drawer closes first
+  LY.settings.hidden=false;
+  (LY.settings.querySelector('.seg-b.on')||LY.settings.querySelector('button')).focus();
 }
 
 /* ─── score details: a small modal ─── */
