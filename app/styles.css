@@ -748,88 +748,43 @@ body.grid-hidden .ly-gridbar{display:none}
 /* abc2svg draws each staff line's closing barline ON the svg's right edge; don't clip it */
 #notArea svg{overflow:visible}
 
-/* ─── GRID TOOLBAR ─── (app/layouts.js gridExtras) the grid panel's own top bar:
-   fold · (Play) · section name ………… undo · redo · Clear | Stickings · Toms · Metronome */
+/* ─── GRID TOOLBAR ─── (app/layouts.js gridExtras) the grid panel's own top bar,
+   no line under it: fold · (Studio) section tabs ………… undo · redo · ⋯ */
 .lay .dock{flex-direction:column;align-items:center;padding:0 0 16px}
 .lay .dock>.grid-outer{max-width:calc(100% - 48px)}
-.lay .grid-wrap{padding-top:12px}
+.lay .grid-wrap{padding-top:8px}
 .lay .grid-wrap:has(.g-meas-x){padding-top:26px} /* room for each measure's ✕ only when there is one */
 body.grid-hidden.lay .dock{padding:0;border-top-color:var(--brd);box-shadow:var(--sh-dock)}
-.gt{align-self:stretch;display:flex;align-items:center;gap:2px;height:48px;padding:0 var(--sp-3);border-bottom:1px solid var(--brd-lt);flex-shrink:0}
-body.grid-hidden .gt{border-bottom-color:transparent}
-.gt-left{flex:1;min-width:0;display:flex;align-items:center;gap:2px}
-.gt-grp{display:flex;align-items:center;gap:2px;flex-shrink:0}
-.gt-sep{width:1px;height:16px;margin:0 var(--sp-1);background:var(--brd);flex-shrink:0}
-.gt-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--ico-slot);min-width:var(--ico-slot);padding:0;border:0;border-radius:var(--r);background:transparent;color:var(--ico-c);font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:background .12s,color .12s}
+.gt{align-self:stretch;display:flex;align-items:center;gap:2px;height:48px;padding:0 var(--sp-3);flex-shrink:0}
+.gt-left{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-1)}
+.gt-b{display:inline-flex;align-items:center;justify-content:center;width:var(--ico-slot);height:var(--ico-slot);padding:0;border:0;border-radius:var(--r);background:transparent;color:var(--ico-c);cursor:pointer;flex-shrink:0;transition:background .12s,color .12s}
 .gt-b .ph{font-size:var(--ico)}
-.gt-b:has(.gt-lbl){padding:0 10px 0 8px}
 .gt-b:hover:not(:disabled){background:var(--hov-soft);color:var(--pri)}
 .gt-b:disabled{color:var(--fnt);cursor:default}
-.gt-tog.lit,.gt-tog.lit:hover:not(:disabled){background:var(--bg-c);color:var(--pri)}
-:root[data-theme="dark"] .gt-tog.lit{background:var(--seg-on)}
 .gt-fold .ph{transition:transform .15s}
 body.grid-hidden .gt-fold .ph{transform:rotate(-90deg)}
-.gt-name{display:inline-flex;align-items:center;gap:6px;min-width:0;height:var(--ico-slot);padding:0 var(--sp-2);border:0;border-radius:var(--r);background:transparent;font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-semi);color:var(--pri);cursor:pointer;transition:background .12s}
-.gt-name:hover{background:var(--hov-soft)}
-.gt-name-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gt-name .ph{font-size:var(--ico);color:var(--ico-c)}
-.gt-name-in{width:180px;min-width:0;height:28px;padding:0 var(--sp-2);border:1px solid var(--brd-h);border-radius:var(--rs);background:var(--surf);font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-semi);color:var(--pri);outline:none}
-.gt-play{display:flex;flex-shrink:0;margin:0 var(--sp-1)}
-.gt-play:empty{display:none}
-.lay .gt-play .tb-play{width:var(--ico-slot);height:var(--ico-slot);min-width:var(--ico-slot);padding:0;margin:0;border-radius:var(--r);box-shadow:none}
-.lay button.gt-b:focus,.lay .gt-name:focus{outline:none}
-.lay button.gt-b:focus-visible,.lay .gt-name:focus-visible{outline:2px solid var(--brd-h);outline-offset:2px}
+/* the song's sections: text tabs; the picked one is the gray pill */
+.gt-tabs{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none}
+.gt-tabs::-webkit-scrollbar{display:none}
+.gt-tab{flex-shrink:0;display:flex;align-items:center;height:var(--ico-slot);padding:0 var(--sp-3);border-radius:var(--r);font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--mut);cursor:pointer;white-space:nowrap;outline:none;transition:background .12s,color .12s}
+.gt-tab:hover{color:var(--pri)}
+.gt-tab.on{background:var(--bg-c);color:var(--pri)}
+.gt-tab:focus-visible{box-shadow:0 0 0 2px var(--brd-h)}
+.gt-tab-t{border-radius:var(--rs);outline:none}
+.gt-tab-t[contenteditable="true"]{background:var(--surf);box-shadow:0 0 0 2px var(--surf),0 0 0 3px var(--brd-h);cursor:text}
+.lay button.gt-b:focus{outline:none}
+.lay button.gt-b:focus-visible{outline:2px solid var(--brd-h);outline-offset:2px}
 @media(max-width:900px){
   .gt{height:52px;padding:0 var(--sp-2)}
-  .gt-lbl{display:none}
-  .gt-b:has(.gt-lbl){padding:0}
   .lay .dock,.lay-e .dock{align-items:stretch;padding:0 0 12px}
   .lay .dock>.grid-outer{max-width:none;width:auto;margin:0 14px}
-  .gt-name{padding:0 6px}
-  .gt-name-in{width:120px;font-size:16px} /* iPhone zooms into smaller fields */
+  .gt-tab{padding:0 10px}
 }
-@media(max-width:360px){.gt-sep{margin:0}}
 
-/* ─── SETTINGS ─── one modal (app/layouts.js buildSettings) */
-.ly-settings{width:460px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto}
+/* ─── SETTINGS ─── one small modal (app/layouts.js buildSettings) */
+.ly-settings{width:360px}
 .ly-settings .seg{margin:0}
-.ly-set-h{padding-top:var(--sp-4);border-top:1px solid var(--brd-lt);font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:var(--fw-semi);color:var(--pri)}
-.ly-set-p{margin-top:-12px}
-.ly-settings .ly-pick{display:flex}
-.ly-settings .ly-pick .seg-b{padding:0 6px}
-@media(max-width:900px){.ly-settings .ly-pick{display:none}}
-@media(max-width:600px){
-  .ly-set-ov,.lay-e .ly-set-ov{align-items:center;padding:16px 12px}
-  .ly-settings .seg-b{padding:0 4px;font-size:13px}
-}
-
-/* ─── LAYOUT OPTIONS ─── (Studio, Settings › Layout) */
-/* the playbar at the bottom: under the sections, menus open upward, clear of the home bar */
-.pb-bottom .ly-playbar{border-bottom:0;border-top:1px solid var(--brd);height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
-.pb-bottom .ly-playbar .pop{top:auto;bottom:calc(100% + 8px)}
-@media(max-width:640px){
-  .pb-bottom.lay-e .ly-playbar .pop,.pb-bottom.lay-e .ly-playbar .pop.pop-tr{top:auto;bottom:calc(68px + env(safe-area-inset-bottom))}
-}
-/* the sections under the playbar (or at the very top when the playbar is at the bottom) */
-.sec-top .ly-song{border-top:0;border-bottom:1px solid var(--brd)}
-
-/* ─── SONG SECTIONS FOLD ─── the head folds the strip to one slim row of names */
-.ly-song-head{align-items:flex-start;padding:0;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer;border-radius:var(--r)}
-.ly-song-t{display:flex;align-items:center;gap:4px}
-.ly-song-t .ly-car{font-size:var(--ico-xs);color:var(--mut);transition:transform .15s}
-.ly-song-head:hover .ly-song-t .ly-car{color:var(--pri)}
-.ly-song.fold .ly-song-t .ly-car{transform:rotate(-90deg)}
-.ly-song.fold{padding-top:8px;padding-bottom:8px}
-.ly-song.fold .ly-song-n{display:none}
-.ly-song.fold .ly-sc{flex:0 0 auto;max-width:180px;padding:0 4px;justify-content:center;height:32px}
-.ly-song.fold .ly-sc-sheet{display:none}
-.ly-song.fold .ly-sc-top{height:32px;align-items:center}
-.ly-song.fold .ly-sc-more{top:6px;right:4px}
-.ly-song.fold .ly-sc-add{flex:0 0 auto;flex-direction:row;gap:6px;height:32px;padding:0 var(--sp-3)}
-.lay button.ly-song-head:focus{outline:none}
-.lay button.ly-song-head:focus-visible{outline:2px solid var(--brd-h);outline-offset:2px}
+@media(max-width:600px){.ly-set-ov,.lay-e .ly-set-ov{align-items:center;padding:16px 12px}}
 
 /* every popover and menu fits the screen (keepInView() nudges them back inside) */
 .pop{max-width:calc(100vw - 16px)}
-.ly-song.fold .ly-sc-more{top:4px;right:2px;width:24px;height:24px;background:transparent;color:var(--ico-c)}
-.ly-song.fold .ly-sc-more:hover{background:var(--hov-soft);color:var(--pri)}

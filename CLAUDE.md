@@ -62,8 +62,10 @@ loaded untouched alongside `abc2svg-1.js` + `jsmidgen.js`). Bridge points:
   bottom bar at ≤900px. No Edit/View switch: the "Hide grid" tab on the dock
   folds the grid away (`setGridHidden()`, no re-render, so the staff doesn't move).
   In the layouts (Studio is the default) the grid has its own toolbar instead
-  (`gridExtras()` in `app/layouts.js`): fold · section name · undo/redo/Clear ·
-  Stickings/Toms/Metronome. Settings (gear) is one modal (`buildSettings()`).
+  (`gridExtras()` in `app/layouts.js`): fold · song sections as tabs (tap the
+  active tab for Rename/Duplicate/Move/Delete, ＋ adds) · undo/redo · ⋯
+  (Stickings row, Toms rows, Clear all notes). Metronome on/off is in the playbar.
+  Settings (gear) is one small modal, Appearance only (`buildSettings()`).
   Popovers and menus call `keepInView()` so they never leave the screen.
 - **Theme**: chrome colors are CSS variables on `:root`; `:root[data-theme="dark"]`
   swaps them. An inline `<head>` script sets `data-theme` before first paint;
