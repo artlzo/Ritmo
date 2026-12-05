@@ -192,7 +192,6 @@ function gridExtras(){
   const t=(icon,label,title,fn)=>{const b=btn(icon,title,fn,label,'gt-tog');b.setAttribute('aria-pressed','false');tog.appendChild(b);return b};
   LY.gtStick=t('hand-tap','Stickings','Stickings row on / off',()=>{S.showStick=!S.showStick;syncAll()});
   LY.gtToms=t('circles-three','Toms','Toms rows on / off',()=>{S.showToms=!S.showToms;syncAll()});
-  LY.gtMet=t('metronome','Metronome','Metronome on / off',()=>{S.met=S.met==='off'?metLastRate:'off';syncControls()});
   if(LY.song) LY.gtSec=t('cards','Sections','Show or hide the song sections',()=>{setSongOff(!songOff());LY.refHist()});
   // Clear, on its own at the end
   const end=mk('div','gt-grp gt-end');
@@ -200,7 +199,7 @@ function gridExtras(){
   gt.append(left,tog,end);
   LY.refHist=()=>{
     LY.undo.disabled=!undoStack.length;LY.redo.disabled=!redoStack.length;
-    [[LY.gtStick,S.showStick],[LY.gtToms,S.showToms],[LY.gtMet,S.met!=='off'],[LY.gtSec,!songOff()]].forEach(([b,on])=>{if(!b) return;b.classList.toggle('lit',on);b.setAttribute('aria-pressed',String(on))});
+    [[LY.gtStick,S.showStick],[LY.gtToms,S.showToms],[LY.gtSec,!songOff()]].forEach(([b,on])=>{if(!b) return;b.classList.toggle('lit',on);b.setAttribute('aria-pressed',String(on))});
   };
   LY.refHist();
   // cell clicks push undo without a full sync
@@ -315,10 +314,10 @@ function layoutE(){
   LY.saveInList=true;
   const lib=libraryPanel(),libSec=sideSec('Library',true,[lib]);
   lib.querySelector('.ly-lib-head').remove();
-  // Metronome: on/off is in the grid toolbar; what it clicks on is part of Groove (picking one turns it on)
-  const metRate=LY.met.querySelector('#segMetRate');
-  scroll.append(sideSec('Groove',true,[...groovePanel(),lyBlock('Metronome',metRate)]),sideSec('Practice',false,practicePanels()),libSec);
-  const ms=LY.met.previousElementSibling;if(ms&&ms.classList.contains('ly-cap-sep')) ms.remove();LY.met.remove();
+  // Metronome: on/off in the playbar next to BPM (it runs the whole song, not just the grid);
+  // what it clicks on is part of Groove (picking one turns it on)
+  LY.met.querySelector('.ly-car-btn').remove();
+  scroll.append(sideSec('Groove',true,[...groovePanel(),lyBlock('Metronome',LY.met.querySelector('#segMetRate'))]),sideSec('Practice',false,practicePanels()),libSec);
   const main=lq('.main');
   playbar(main);
   // the playbar's left end: show the sidebar (when it's folded away)
