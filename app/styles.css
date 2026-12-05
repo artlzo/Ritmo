@@ -730,4 +730,5 @@ body.grid-hidden .ly-gridbar{display:none}
 .ly-sc-add{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px dashed var(--brd);border-radius:var(--r);background:transparent;font-family:inherit;font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--mut);cursor:pointer;transition:border-color .12s,color .12s,background .12s}
 .ly-sc-add:hover{border-color:var(--brd-h);color:var(--pri);background:var(--bg-c)}
 .ly-sc-add .ph{font-size:16px}
-
+/* abc2svg draws each staff line's closing barline ON the svg's right edge; don't clip it */
+#notArea svg{overflow:visible}
