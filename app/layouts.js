@@ -3,17 +3,21 @@
 //   ?layout=a  Sidebar: settings on the left, a playbar under the sheet, nothing on top
 //   ?layout=b  Inspector: transport in the top bar, settings in a tabbed panel on the right
 //   ?layout=c  Toolbar: one top bar — the transport, then the settings menus
+//   ?layout=d  Library: grooves as small sheets on the left, the inspector on the right,
+//              the playbar under the sheet
 // Pick one from ⋯ › Layout. Each layout moves the existing controls (their ids and
 // listeners travel with them), so nothing is wired twice. Switching reloads the
 // page and carries the groove over in sessionStorage.
 //
-// The pieces all three share:
+// The pieces they all share:
 //   transport  one tray: Play · − 80 BPM + · metronome (on/off + ▾ for the rate)
 //   menus      quiet buttons with a ▾ that sit in a tray like a segmented control;
 //              the one that's open is raised, like a selected segment
 //   Copy image the one filled button (copying the notation is what Ritmo is for)
+//   the grid   rows are added from a ＋ under the row labels (Stickings, Toms), and
+//              an edit bar over it: undo · redo … Clear. Practice is permutations only.
 
-const LAYOUTS=[{id:'',nm:'Current'},{id:'a',nm:'Sidebar'},{id:'b',nm:'Inspector'},{id:'c',nm:'Toolbar'}];
+const LAYOUTS=[{id:'',nm:'Current'},{id:'a',nm:'Sidebar'},{id:'b',nm:'Inspector'},{id:'c',nm:'Toolbar'},{id:'d',nm:'Library'}];
 let LAYOUT='';
 
 const lq=s=>document.querySelector(s);
@@ -30,7 +34,8 @@ function wireLayouts(){
   LAYOUT=q;
   document.body.classList.add('lay','lay-'+q);
   layoutCommon();
-  ({a:layoutA,b:layoutB,c:layoutC})[q]();
+  ({a:layoutA,b:layoutB,c:layoutC,d:layoutD})[q]();
+  gridExtras();
   const _sync=syncControls; syncControls=function(){_sync();syncLayout()};
   syncLayout();
   if(typeof alignNotation==='function') requestAnimationFrame(alignNotation);
@@ -105,8 +110,6 @@ function layoutCommon(){
   // Swing (the tempo popover is gone)
   LY.swing=mk('div','ly-field');LY.swing.append(lq('#swingRow'),lq('#swingR'));
   ctrlOf('[data-pop="bpm"]').classList.add('ly-gone');
-  // Toms: a switch row
-  LY.toms=lq('#tlToms').closest('label');LY.toms.className='ly-row';LY.toms.firstChild.textContent='Show toms';
   // Clear all → the ⋯ menu
   const clr=lq('#tlClear');clr.className='pop-act';
   const pick=lq('#pop-more .ly-pick'),acts=mk('div','pop-acts ly-more-acts');acts.appendChild(clr);
@@ -120,6 +123,7 @@ function layoutCommon(){
 function syncLayout(){
   LY.metTog.classList.toggle('lit',S.met!=='off');
   const g=lq('#grooveDisp');if(g) g.textContent=S.tsNum+'/'+S.tsDen+' · '+subdivLabel();
+  if(LY.refHist) LY.refHist();
   const mx=lq('#mixBtn');if(mx) mx.classList.toggle('lit',MIX_CH.some(c=>MUTE[c.id]||MIX[c.id]!==80));
   const sr=lq('#swingR');if(sr) paintRange(sr);
 }
@@ -128,46 +132,87 @@ function lyBlock(title,...nodes){
   if(title) b.appendChild(mk('span','ly-blk-h',title));
   nodes.forEach(n=>b.appendChild(n));return b;
 }
-// The groove settings as panel blocks: Time signature, Subdivision, Swing, toms
+// The groove settings as panel blocks: Time signature, Subdivision, Swing
 function groovePanel(){
   const ts=lq('#pop-groove [data-from="ts"]'),sd=lq('#pop-groove [data-from="subdiv"]');
   [ts,sd].forEach(s=>{s.className='ly-blk';const c=s.querySelector('.pop-cap');if(c)c.className='ly-blk-h'});
   if(!sd.querySelector('.ly-blk-h')) sd.insertBefore(mk('span','ly-blk-h','Subdivision'),sd.firstChild);
-  return [ts,sd,lyBlock(null,LY.swing),lyBlock(null,LY.toms)];
+  return [ts,sd,lyBlock(null,LY.swing)];
 }
-function practicePanels(){ return [asPanel(lq('#pop-stick')),asPanel(lq('#pop-perm'))]; }
+// Practice = permutations. (Stickings are a grid row now: ＋ under the row labels.)
+function practicePanels(){ return [asPanel(lq('#pop-perm'))]; }
 
-/* ─── A · Sidebar + playbar ─── */
-function layoutA(){
+/* ─── the grid: rows you add, and an edit bar ─── */
+function gridExtras(){
+  // ＋ under the row labels (like Beat Note): add the Stickings and Toms rows
+  const _bg=buildGrid; buildGrid=function(){_bg();addRowBtn()};
+  addRowBtn();
+  // Their label menus get "Remove row"
+  const _rm=showRowMenu;
+  showRowMenu=function(e,inst,lbl){
+    _rm(e,inst,lbl);
+    const k=inst==='sticking'?'showStick':(inst==='tom1'||inst==='tom2')?'showToms':null;
+    if(!k||!openRowMenu) return;
+    openRowMenu.appendChild(mk('div','rm-div'));
+    const b=mk('button','ctx-i rm-mut',k==='showToms'?'Remove toms':'Remove row');b.type='button';
+    b.addEventListener('click',()=>{S[k]=false;syncAll();closeRowMenu()});
+    openRowMenu.appendChild(b);
+  };
+  // The edit bar: undo · redo … Clear, as wide as the grid
+  const dock=lq('#dock'),outer=lq('#gridOuter'),col=mk('div','ly-gridcol'),bar=mk('div','ly-gridbar');
+  dock.insertBefore(col,outer);
+  const gb=(icon,title,fn,label)=>{const b=mk('button','ly-gb'+(label?' ly-gb-txt':''),ico(icon)+(label?`<span>${label}</span>`:''));b.type='button';b.title=title;b.addEventListener('click',fn);return b};
+  LY.undo=gb('arrow-counter-clockwise','Undo (⌘Z)',()=>undo());
+  LY.redo=gb('arrow-clockwise','Redo (⌘Y)',()=>redo());
+  bar.append(LY.undo,LY.redo,mk('span','ly-gb-sp'),gb('trash','Clear all notes',()=>lq('#clearBtn').click(),'Clear'));
+  col.append(bar,outer);
+  LY.refHist=()=>{LY.undo.disabled=!undoStack.length;LY.redo.disabled=!redoStack.length};
+  // cell clicks push undo without a full sync
+  document.addEventListener('pointerup',()=>setTimeout(LY.refHist));
+  document.addEventListener('keyup',LY.refHist);
+}
+function addRowBtn(){
+  const seg=lq('#gridWrap .g-seg');if(!seg) return;
+  const row=mk('div','g-add-row'),b=mk('button','g-add',ico('plus'));
+  b.type='button';b.title='Add a row';b.setAttribute('aria-label','Add a row');
+  b.addEventListener('click',e=>showAddMenu(e,b));
+  row.appendChild(b);seg.appendChild(row);
+}
+function showAddMenu(e,btn){
+  e.stopPropagation();
+  const was=openRowMenu&&openRowMenu.classList.contains('add-menu');closeRowMenu();if(was) return;
+  const m=mk('div','row-menu open add-menu');
+  m.appendChild(mk('div','rm-cap','Rows'));
+  [['showStick','Stickings'],['showToms','Toms']].forEach(([k,nm])=>{
+    const it=mk('button','ctx-i rm-chk'+(S[k]?' on':''),`<span class="rm-ck">${ico('check')}</span><span>${nm}</span>`);it.type='button';
+    it.addEventListener('click',()=>{S[k]=!S[k];syncAll();closeRowMenu()});
+    m.appendChild(it);
+  });
+  m.appendChild(mk('div','rm-div'));
+  m.appendChild(mk('div','rm-note','Crash, ride and bell are hi-hat sounds: right-click a hi-hat cell.'));
+  document.body.appendChild(m);
+  const r=btn.getBoundingClientRect(); // the grid is at the bottom: open upward
+  m.style.left=r.left+'px';m.style.top=Math.max(8,r.top-m.offsetHeight-6)+'px';
+  openRowMenu=m;
+}
+
+// Panels shared by A, B and D
+function sideShell(){
   const side=mk('aside','ly-side');
   lq('.app').insertBefore(side,lq('.app').firstChild); // in the page first, so lq() finds what moves in
   const head=mk('div','ly-side-head','<span class="logo">Ritmo</span>');
   head.appendChild(ctrlOf('#moreBtn'));
   const meta=mk('div','ly-side-meta');meta.appendChild(LY.meta);
-  const scroll=mk('div','ly-side-scroll');
-  const sec=(name,open,nodes)=>{
-    const d=mk('details','ly-sec');d.open=open;
-    d.appendChild(mk('summary','',`<span>${name}</span>`+CARET));
-    const body=mk('div','ly-sec-body');nodes.forEach(n=>body.appendChild(n));d.appendChild(body);return d;
-  };
-  side.append(head,meta,scroll);
-  scroll.append(sec('Groove',true,groovePanel()),sec('Practice',true,practicePanels()),sec('Mixer',true,[lq('#mixer')]));
-  // the playbar: the transport in the middle, output on the right
-  const bar=mk('div','ly-playbar');lq('.main').appendChild(bar);
+  side.append(head,meta);
+  return side;
+}
+function playbar(parent){
+  const bar=mk('div','ly-playbar');parent.appendChild(bar);
   const out=mk('div','ly-out');out.append(ctrlOf('#exportBtn'),lq('#copyPngBtn'));
   bar.append(mk('div'),LY.transport,out);
 }
-
-/* ─── B · Inspector ─── */
-function layoutB(){
-  const tb=lq('#toolbar'),top=lq('#topbar');
-  top.insertBefore(LY.meta,tb);
-  tb.insertBefore(LY.transport,tb.firstChild);
-  ctrlOf('[data-pop="groove"]').classList.add('ly-gone'); // the Groove tab has it
-  lq('.tb-actions').insertBefore(lq('#copyPngBtn'),ctrlOf('#moreBtn'));
-  const main=lq('.main'),work=mk('div','ly-work');
-  main.insertBefore(work,main.firstChild);work.append(lq('#notWrap'),lq('#dock'));
-  const insp=mk('aside','ly-insp');main.appendChild(insp);
+function inspector(parent){
+  const insp=mk('aside','ly-insp');parent.appendChild(insp);
   const head=mk('div','ly-insp-head'),tabs=mk('div','seg ly-tabs'),body=mk('div','ly-insp-body');
   head.appendChild(tabs);insp.append(head,body);
   [['Groove',groovePanel()],['Practice',practicePanels()],['Mix',[lq('#mixer')]]].forEach(([nm,nodes],i)=>{
@@ -179,27 +224,165 @@ function layoutB(){
     });
   });
 }
+function workColumn(){
+  const main=lq('.main'),work=mk('div','ly-work');
+  main.insertBefore(work,main.firstChild);work.append(lq('#notWrap'),lq('#dock'));
+  return work;
+}
+
+/* ─── A · Sidebar + playbar ─── */
+function layoutA(){
+  const side=sideShell(),scroll=mk('div','ly-side-scroll');
+  const sec=(name,open,nodes)=>{
+    const d=mk('details','ly-sec');d.open=open;
+    d.appendChild(mk('summary','',`<span>${name}</span>`+CARET));
+    const body=mk('div','ly-sec-body');nodes.forEach(n=>body.appendChild(n));d.appendChild(body);return d;
+  };
+  side.appendChild(scroll);
+  scroll.append(sec('Groove',true,groovePanel()),sec('Practice',true,practicePanels()),sec('Mixer',true,[lq('#mixer')]));
+  playbar(lq('.main')); // the transport in the middle, output on the right
+}
+
+/* ─── B · Inspector ─── */
+function layoutB(){
+  const tb=lq('#toolbar'),top=lq('#topbar');
+  top.insertBefore(LY.meta,tb);
+  tb.insertBefore(LY.transport,tb.firstChild);
+  ctrlOf('[data-pop="groove"]').classList.add('ly-gone'); // the Groove tab has it
+  lq('.tb-actions').insertBefore(lq('#copyPngBtn'),ctrlOf('#moreBtn'));
+  workColumn();
+  inspector(lq('.main'));
+}
 
 /* ─── C · Toolbar ─── the transport tray, then a tray of settings menus */
 function layoutC(){
   const tb=lq('#toolbar'),top=lq('#topbar');
   top.insertBefore(LY.meta,tb);
-  // 4/4 · 1/16 ▾ : time signature, subdivision, swing, toms
+  // 4/4 · 1/16 ▾ : time signature, subdivision, swing
   const grC=ctrlOf('[data-pop="groove"]'),grB=grC.querySelector('[data-pop]'),disp=lq('#grooveDisp');
   grB.className='ly-ib ly-dd';grB.textContent='';grB.append(disp);grB.insertAdjacentHTML('beforeend',CARET);
   disp.className='ly-lbl';
   const pg=lq('#pop-groove');
   const swing=mk('div','grv-sec');swing.appendChild(LY.swing);pg.appendChild(swing);
-  const toms=mk('div','grv-sec');toms.appendChild(LY.toms);pg.appendChild(toms);
-  // Practice ▾ → Stickings › / Permutations ›
-  const toolsC=ctrlOf('#toolsBtn');toolsC.classList.remove('ly-gone');
-  trayBtn(lq('#toolsBtn'),'graduation-cap','Practice',{dot:true});lq('#toolsBtn').title='Stickings & permutations';
-  lq('#pop-tools .pop-div')?.remove();
-  [ctrlOf('#stickBtn'),ctrlOf('#permBtn')].forEach(c=>toolsC.appendChild(c));
+  // Practice ▾ = the permutations popover
+  const permC=ctrlOf('#permBtn');permC.classList.remove('m-ghost');
+  trayBtn(lq('#permBtn'),'graduation-cap','Practice',{dot:true});lq('#permBtn').title='Permutations';
+  lq('#pop-perm .pop-back')?.remove();
   // Mixer ▾
   const mxC=lq('#mixCtrl');mxC.classList.remove('m-hide');
   trayBtn(lq('#mixBtn'),'sliders-horizontal','Mixer',{dot:true});
-  const settings=mk('div','ly-cap');settings.append(grC,toolsC,mxC);
+  const settings=mk('div','ly-cap');settings.append(grC,permC,mxC);
   tb.append(LY.transport,settings);
   lq('.tb-actions').insertBefore(lq('#copyPngBtn'),ctrlOf('#moreBtn'));
+}
+
+/* ─── D · Library ─── saved and example grooves as small sheets on the left
+   (like the Glaze sidebar), the inspector on the right, the playbar under the sheet */
+function layoutD(){
+  const side=sideShell();side.classList.add('ly-libside');
+  side.appendChild(libraryPanel());
+  const work=workColumn();
+  playbar(work);
+  inspector(lq('.main'));
+  // the ⋯ menu's library is now the sidebar
+  const lib=lq('#sec-library'),cap=lib.previousElementSibling,div=cap&&cap.previousElementSibling;
+  [lib,cap,div].forEach(n=>n&&n.classList.add('ly-gone'));
+}
+
+// My grooves live in localStorage; the examples are LIB (library.js)
+const SAVED_KEY='ritmo.saved';
+function savedGrooves(){try{return JSON.parse(localStorage.getItem(SAVED_KEY)||'[]')}catch(e){return []}}
+function storeGrooves(a){try{localStorage.setItem(SAVED_KEY,JSON.stringify(a))}catch(e){}}
+function grooveNow(){
+  return {nm:lq('#titleIn').value.trim(),au:lq('#authorIn').value.trim(),ts:S.tsNum+'-'+S.tsDen,div:S.div,bpm:S.bpm,swing:S.swing,
+    measures:S.measures,stick:S.showStick,toms:S.showToms,p:JSON.parse(JSON.stringify(S.pattern))};
+}
+function loadSaved(g){
+  pushUndo();
+  const [n,d]=g.ts.split('-').map(Number);S.tsNum=n;S.tsDen=d;S.div=g.div;S.measures=g.measures||1;S.swing=g.swing||0;
+  setBpm(g.bpm);
+  INSTS.forEach(i=>{S.pattern[i.id]=(g.p[i.id]||[]).slice()});resizePattern();
+  S.showStick=!!g.stick;S.showToms=!!g.toms;
+  lq('#titleIn').value=g.nm||'';lq('#authorIn').value=g.au||'';
+  syncAll();
+}
+
+// A small sheet: the groove's first measure, rendered by the engine
+const THUMB_GU=new GrooveUtils();
+const thumbCache={};
+function thumbSvg(g){
+  const p=g.p,len=(p.hihat||p.snare||p.kick||[]).length,ns=Math.round(len/(g.measures||1));
+  const v=(k,map)=>encVoice((p[k]||[]).slice(0,ns).concat(Array(Math.max(0,ns-(p[k]||[]).length)).fill(0)),map);
+  let u='?TimeSig='+g.ts.replace('-','/')+'&Div='+g.div+'&measures=1&tempo='+g.bpm+'&swing=0&H='+v('hihat',H_MAP)+'&S='+v('snare',S_MAP)+'&K='+v('kick',K_MAP);
+  if(g.toms) u+='&T1='+v('tom1',T_MAP)+'&T4='+v('tom2',T_MAP);
+  if(g.stick) u+='&Stickings='+v('sticking',STK_MAP);
+  if(thumbCache[u]) return thumbCache[u];
+  let svg='';
+  try{
+    svg=THUMB_GU.renderABCtoSVG(THUMB_GU.createABCFromGrooveData(THUMB_GU.getGrooveDataFromUrlString(u),460)).svg;
+    // scale to the card: give each <svg> a viewBox from its own size
+    svg=svg.replace(/<svg([^>]*?)width="([\d.]+)(?:px)?"([^>]*?)height="([\d.]+)(?:px)?"/g,(m,a,w,b,h)=>/viewBox/.test(m)?m:`<svg${a}width="${w}"${b}height="${h}" viewBox="0 0 ${w} ${h}"`);
+  }catch(e){svg='';}
+  return thumbCache[u]=svg;
+}
+const subName=d=>({4:'Quarters',8:'8ths',16:'16ths',32:'32nds',12:'8th triplets',24:'16th triplets',48:'32nd triplets'})[d]||d;
+
+function libraryPanel(){
+  const wrap=mk('div','ly-lib');
+  const head=mk('div','ly-lib-head','<span>Library</span>');
+  LY.save=mk('button','ly-ib ly-save',ico('bookmark-simple')+'<span>Save</span>');LY.save.type='button';
+  LY.save.title='Save this groove to My grooves';
+  LY.save.addEventListener('click',saveCurrent);
+  head.appendChild(LY.save);
+  LY.libList=mk('div','ly-lib-list');
+  wrap.append(head,LY.libList);
+  renderLibList();
+  return wrap;
+}
+function saveCurrent(){
+  const all=savedGrooves(),g=grooveNow();
+  const at=LY.active&&LY.active.startsWith('my:')?all.findIndex(x=>'my:'+x.id===LY.active):-1;
+  if(at>=0){g.id=all[at].id;g.nm=g.nm||all[at].nm;all[at]=g;}
+  else{g.id=Date.now().toString(36);g.nm=g.nm||'Groove '+(all.length+1);all.unshift(g);LY.active='my:'+g.id;}
+  storeGrooves(all);renderLibList();
+  LY.save.querySelector('span').textContent='Saved';clearTimeout(LY.saveT);
+  LY.saveT=setTimeout(()=>{LY.save.querySelector('span').textContent='Save'},1400);
+}
+function libCard(key,g,num,opts={}){
+  const c=mk('div','ly-card'+(LY.active===key?' on':''));c.tabIndex=0;c.setAttribute('role','button');
+  const sheet=mk('div','ly-card-sheet',thumbSvg(g));
+  const cap=mk('div','ly-card-cap');
+  cap.append(mk('span','ly-card-nm',g.nm),mk('span','ly-card-meta',`${g.ts.replace('-','/')} · ${subName(g.div)} · ${g.bpm} BPM`+((g.measures||1)>1?` · ${g.measures} bars`:'')));
+  c.append(mk('span','ly-card-n',num),sheet,cap);
+  const load=()=>{LY.active=key;opts.load();renderLibList()};
+  c.addEventListener('click',e=>{if(!e.target.closest('.ly-card-more'))load()});
+  c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();load()}});
+  if(opts.menu){
+    const m=mk('button','ly-card-more',ico('dots-three'));m.type='button';m.title='More';
+    m.addEventListener('click',e=>{e.stopPropagation();cardMenu(m,opts.menu)});
+    c.appendChild(m);
+  }
+  return c;
+}
+function cardMenu(btn,items){
+  closeRowMenu();
+  const m=mk('div','row-menu open');
+  items.forEach(([lb,fn,cls])=>{const b=mk('button','ctx-i'+(cls?' '+cls:''),lb);b.type='button';b.addEventListener('click',()=>{closeRowMenu();fn()});m.appendChild(b)});
+  document.body.appendChild(m);
+  const r=btn.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+4)+'px';
+  openRowMenu=m;
+}
+function renderLibList(){
+  const L=LY.libList;if(!L) return;L.innerHTML='';
+  const grp=(nm,n)=>{const h=mk('div','ly-lib-grp',`<span>${nm}</span>`+(n!=null?`<span class="ly-lib-ct">${n}</span>`:''));L.appendChild(h)};
+  const mine=savedGrooves();
+  grp('My grooves',mine.length||null);
+  if(!mine.length) L.appendChild(mk('div','ly-lib-empty','Save the groove you’re working on and it shows up here.'));
+  mine.forEach((g,i)=>L.appendChild(libCard('my:'+g.id,g,i+1,{load:()=>loadSaved(g),menu:[
+    ['Save changes here',()=>{LY.active='my:'+g.id;saveCurrent()}],
+    ['Delete',()=>{storeGrooves(savedGrooves().filter(x=>x.id!==g.id));if(LY.active==='my:'+g.id)LY.active=null;renderLibList()},'rm-danger']]})));
+  Object.entries(LIB).forEach(([gn,items])=>{
+    grp(gn,null);
+    Object.entries(items).forEach(([nm,d],i)=>L.appendChild(libCard('lib:'+gn+'/'+nm,Object.assign({nm},d),i+1,{load:()=>loadLib(d)})));
+  });
 }
