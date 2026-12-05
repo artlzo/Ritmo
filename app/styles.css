@@ -748,6 +748,42 @@ body.grid-hidden .ly-gridbar{display:none}
 /* abc2svg draws each staff line's closing barline ON the svg's right edge; don't clip it */
 #notArea svg{overflow:visible}
 
+/* ─── GRID TOOLBAR ─── (app/layouts.js gridExtras) the grid panel's own top bar,
+   in groups: fold | undo · redo ··· Stickings · Toms · Metronome · Sections ··· Clear */
+.lay .dock{flex-direction:column;align-items:center;padding:0 0 16px}
+.lay .dock>.grid-outer{max-width:calc(100% - 48px)}
+.lay .grid-wrap{padding-top:12px}
+.lay .grid-wrap:has(.g-meas-x){padding-top:26px} /* room for each measure's ✕ only when there is one */
+body.grid-hidden.lay .dock{padding:0;border-top-color:var(--brd);box-shadow:var(--sh-dock)}
+.gt{align-self:stretch;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:var(--sp-2);height:48px;padding:0 var(--sp-3);border-bottom:1px solid var(--brd-lt);flex-shrink:0}
+body.grid-hidden .gt{border-bottom-color:transparent}
+.gt-grp{display:flex;align-items:center;gap:2px;flex-shrink:0;min-width:0}
+.gt-left{justify-self:start}
+.gt-end{justify-self:end}
+.gt-sep{width:1px;height:16px;margin:0 var(--sp-1);background:var(--brd);flex-shrink:0}
+.gt-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--ico-slot);min-width:var(--ico-slot);padding:0;border:0;border-radius:var(--r);background:transparent;color:var(--ico-c);font-family:inherit;font-size:var(--fs-sm);font-weight:var(--fw-medium);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:background .12s,color .12s}
+.gt-b .ph{font-size:var(--ico)}
+.gt-b:has(.gt-lbl){padding:0 10px 0 8px}
+.gt-b:hover:not(:disabled){background:var(--hov-soft);color:var(--pri)}
+.gt-b:disabled{color:var(--fnt);cursor:default}
+.gt-tog.lit,.gt-tog.lit:hover:not(:disabled){background:var(--bg-c);color:var(--pri)}
+:root[data-theme="dark"] .gt-tog.lit{background:var(--seg-on)}
+.gt-fold .ph{transition:transform .15s}
+body.grid-hidden .gt-fold .ph{transform:rotate(-90deg)}
+.lay button.gt-b:focus{outline:none}
+.lay button.gt-b:focus-visible{outline:2px solid var(--brd-h);outline-offset:2px}
+body.song-off .ly-song{display:none}
+@media(max-width:900px){
+  .gt{display:flex;gap:2px;height:52px;padding:0 var(--sp-2)}
+  .gt-mid::before{content:"";width:1px;height:16px;margin:0 var(--sp-1);background:var(--brd);flex-shrink:0}
+  .gt-end{margin-left:auto}
+  .gt-lbl{display:none}
+  .gt-b:has(.gt-lbl){padding:0}
+  .lay .dock,.lay-e .dock{align-items:stretch;padding:0 0 12px}
+  .lay .dock>.grid-outer{max-width:none;width:auto;margin:0 14px}
+}
+@media(max-width:360px){.gt-sep,.gt-mid::before{margin:0}}
+
 /* ─── SETTINGS ─── one small modal (app/layouts.js buildSettings) */
 .ly-settings{width:360px}
 .ly-settings .seg{margin:0}

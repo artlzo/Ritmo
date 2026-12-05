@@ -137,6 +137,7 @@ function layoutCommon(){
 }
 function syncLayout(){
   LY.metTog.classList.toggle('lit',S.met!=='off');
+  if(LY.refHist) LY.refHist();
   const g=lq('#grooveDisp');if(g) g.textContent=S.tsNum+'/'+S.tsDen+' · '+subdivLabel();
   syncMeta();
   const mx=lq('#mixBtn');if(mx) mx.classList.toggle('lit',MIX_CH.some(c=>MUTE[c.id]||MIX[c.id]!==80));
@@ -157,11 +158,11 @@ function groovePanel(){
 // Practice = permutations. (Stickings are a grid row now: ＋ under the row labels.)
 function practicePanels(){ return [asPanel(lq('#pop-perm'))]; }
 
-/* ─── the grid ─── nothing on top of it: the Hide grid tab (#dockTab in
-   index.html, setGridHidden) folds it away; ＋ under the row labels adds the
-   Stickings and Toms rows, and a row's label menu removes it. Undo/redo are ⌘Z/⌘Y. */
+/* ─── the grid toolbar ─── one bar on top of the grid, in groups:
+   fold | undo · redo   ·   Stickings · Toms · Metronome · Sections   ·   Clear
+   The fold is the old Hide grid tab (#dockTab, setGridHidden). Sections shows or
+   hides the whole row of section cards (localStorage 'ritmo.songOff'). */
 function gridExtras(){
-  const _bg=buildGrid; buildGrid=function(){_bg();addRowBtn()};
   // The Stickings and Toms rows' label menus get "Remove row"
   const _rm=showRowMenu;
   showRowMenu=function(e,inst,lbl){
@@ -174,30 +175,41 @@ function gridExtras(){
     openRowMenu.appendChild(b);
     keepInView(openRowMenu);
   };
-  addRowBtn();
+  const gt=mk('div','gt');gt.id='gridTools';gt.setAttribute('role','toolbar');gt.setAttribute('aria-label','Grid');
+  const dock=lq('#dock');dock.insertBefore(gt,dock.firstChild);
+  const btn=(icon,title,fn,label,cls)=>{
+    const b=mk('button','gt-b'+(cls?' '+cls:''),ico(icon)+(label?`<span class="gt-lbl">${label}</span>`:''));
+    b.type='button';b.title=title;b.setAttribute('aria-label',label||title);b.addEventListener('click',fn);return b};
+  // fold | undo · redo
+  const left=mk('div','gt-grp gt-left');
+  const fold=lq('#dockTab');fold.className='gt-b gt-fold';fold.innerHTML=ico('caret-down'); // keeps its id and listener
+  fold.setAttribute('aria-label','Show or hide the grid');fold.setAttribute('aria-expanded',String(!gridHidden));
+  LY.undo=btn('arrow-counter-clockwise','Undo (⌘Z)',()=>undo());
+  LY.redo=btn('arrow-clockwise','Redo (⌘Y)',()=>redo());
+  left.append(fold,mk('span','gt-sep'),LY.undo,LY.redo);
+  // what's shown and heard: on / off
+  const tog=mk('div','gt-grp gt-mid');
+  const t=(icon,label,title,fn)=>{const b=btn(icon,title,fn,label,'gt-tog');b.setAttribute('aria-pressed','false');tog.appendChild(b);return b};
+  LY.gtStick=t('hand-tap','Stickings','Stickings row on / off',()=>{S.showStick=!S.showStick;syncAll()});
+  LY.gtToms=t('circles-three','Toms','Toms rows on / off',()=>{S.showToms=!S.showToms;syncAll()});
+  LY.gtMet=t('metronome','Metronome','Metronome on / off',()=>{S.met=S.met==='off'?metLastRate:'off';syncControls()});
+  if(LY.song) LY.gtSec=t('cards','Sections','Show or hide the song sections',()=>{setSongOff(!songOff());LY.refHist()});
+  // Clear, on its own at the end
+  const end=mk('div','gt-grp gt-end');
+  end.appendChild(btn('trash','Clear all notes',()=>lq('#clearBtn').click(),'Clear'));
+  gt.append(left,tog,end);
+  LY.refHist=()=>{
+    LY.undo.disabled=!undoStack.length;LY.redo.disabled=!redoStack.length;
+    [[LY.gtStick,S.showStick],[LY.gtToms,S.showToms],[LY.gtMet,S.met!=='off'],[LY.gtSec,!songOff()]].forEach(([b,on])=>{if(!b) return;b.classList.toggle('lit',on);b.setAttribute('aria-pressed',String(on))});
+  };
+  LY.refHist();
+  // cell clicks push undo without a full sync
+  document.addEventListener('pointerup',()=>setTimeout(LY.refHist));
+  document.addEventListener('keyup',LY.refHist);
 }
-function addRowBtn(){
-  const seg=lq('#gridWrap .g-seg');if(!seg) return;
-  const row=mk('div','g-add-row'),b=mk('button','g-add',ico('plus'));
-  b.type='button';b.title='Add a row';b.setAttribute('aria-label','Add a row');
-  b.addEventListener('click',e=>showAddMenu(e,b));
-  row.appendChild(b);seg.appendChild(row);
-}
-function showAddMenu(e,btn){
-  e.stopPropagation();
-  const was=openRowMenu&&openRowMenu.classList.contains('add-menu');closeRowMenu();if(was) return;
-  const m=mk('div','row-menu open add-menu');
-  [['showStick','Stickings'],['showToms','Toms']].forEach(([k,nm])=>{
-    const it=mk('button','ctx-i rm-chk'+(S[k]?' on':''),`<span class="rm-ck">${ico('check')}</span><span>${nm}</span>`);it.type='button';
-    it.setAttribute('role','menuitemcheckbox');it.setAttribute('aria-checked',String(!!S[k]));
-    it.addEventListener('click',()=>{S[k]=!S[k];syncAll();closeRowMenu()});
-    m.appendChild(it);
-  });
-  document.body.appendChild(m);
-  const r=btn.getBoundingClientRect(); // the grid is near the bottom: open upward
-  m.style.left=r.left+'px';m.style.top=Math.max(8,r.top-m.offsetHeight-6)+'px';
-  keepInView(m);openRowMenu=m;
-}
+const SONG_OFF_KEY='ritmo.songOff';
+function songOff(){return document.body.classList.contains('song-off')}
+function setSongOff(off){document.body.classList.toggle('song-off',off);try{localStorage.setItem(SONG_OFF_KEY,off?'1':'')}catch(e){}}
 
 // Panels shared by A, B and D
 function sideShell(){
@@ -303,9 +315,10 @@ function layoutE(){
   LY.saveInList=true;
   const lib=libraryPanel(),libSec=sideSec('Library',true,[lib]);
   lib.querySelector('.ly-lib-head').remove();
-  // Metronome: on/off in the playbar; what it clicks on is part of Groove (picking one turns it on)
-  LY.met.querySelector('.ly-car-btn').remove();
-  scroll.append(sideSec('Groove',true,[...groovePanel(),lyBlock('Metronome',LY.met.querySelector('#segMetRate'))]),sideSec('Practice',false,practicePanels()),libSec);
+  // Metronome: on/off is in the grid toolbar; what it clicks on is part of Groove (picking one turns it on)
+  const metRate=LY.met.querySelector('#segMetRate');
+  scroll.append(sideSec('Groove',true,[...groovePanel(),lyBlock('Metronome',metRate)]),sideSec('Practice',false,practicePanels()),libSec);
+  const ms=LY.met.previousElementSibling;if(ms&&ms.classList.contains('ly-cap-sep')) ms.remove();LY.met.remove();
   const main=lq('.main');
   playbar(main);
   // the playbar's left end: show the sidebar (when it's folded away)
@@ -331,6 +344,7 @@ function layoutE(){
   lq('.ly-playbar .ly-tempo').append(mk('span','ly-cap-sep'),mxC);
   // the song's sections: a row of cards under the grid, each one edited on itself
   songStrip(main);
+  try{if(localStorage.getItem(SONG_OFF_KEY)==='1') document.body.classList.add('song-off')}catch(e){}
   // the ⋯ menu's library is now the sidebar
   const l2=lq('#sec-library'),cap=l2.previousElementSibling,div=cap&&cap.previousElementSibling;
   [l2,cap,div].forEach(n=>n&&n.classList.add('ly-gone'));
