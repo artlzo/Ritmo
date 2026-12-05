@@ -212,7 +212,7 @@ function sideShell(){
   return side;
 }
 function playbar(parent){
-  const bar=mk('div','ly-playbar');parent.appendChild(bar);
+  const bar=mk('div','ly-playbar');parent.insertBefore(bar,parent.firstChild); // on top of the sheet
   const out=mk('div','ly-out');out.append(ctrlOf('#exportBtn'),lq('#copyPngBtn'));
   bar.append(mk('div'),LY.transport,out);
 }
@@ -245,7 +245,7 @@ function layoutA(){
   };
   side.appendChild(scroll);
   scroll.append(sec('Groove',true,groovePanel()),sec('Practice',true,practicePanels()),sec('Mixer',true,[lq('#mixer')]));
-  playbar(lq('.main')); // the transport in the middle, output on the right
+  playbar(lq('.main')); // over the sheet: the transport in the middle, output on the right
 }
 
 /* ─── B · Inspector ─── */
@@ -262,7 +262,8 @@ function layoutB(){
 /* ─── C · Toolbar ─── the transport tray, then a tray of settings menus */
 function layoutC(){
   const tb=lq('#toolbar'),top=lq('#topbar');
-  top.insertBefore(LY.meta,tb);
+  // logo + title in one left cell, so the toolbar stays centered whatever the title's length
+  const left=mk('div','ly-top-left');top.insertBefore(left,tb);left.append(top.querySelector('.logo'),LY.meta);
   // 4/4 · 1/16 ▾ : time signature, subdivision, swing
   const grC=ctrlOf('[data-pop="groove"]'),grB=grC.querySelector('[data-pop]'),disp=lq('#grooveDisp');
   grB.className='ly-ib ly-dd';grB.textContent='';grB.append(disp);grB.insertAdjacentHTML('beforeend',CARET);
@@ -282,7 +283,7 @@ function layoutC(){
 }
 
 /* ─── D · Library ─── saved and example grooves as small sheets on the left
-   (like the Glaze sidebar), the inspector on the right, the playbar under the sheet */
+   (like the Glaze sidebar), the inspector on the right, the playbar over the sheet */
 function layoutD(){
   const side=sideShell();side.classList.add('ly-libside');
   side.appendChild(libraryPanel());
@@ -375,7 +376,10 @@ function cardMenu(btn,items){
   const m=mk('div','row-menu open');
   items.forEach(([lb,fn,cls])=>{const b=mk('button','ctx-i'+(cls?' '+cls:''),lb);b.type='button';b.addEventListener('click',()=>{closeRowMenu();fn()});m.appendChild(b)});
   document.body.appendChild(m);
-  const r=btn.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+4)+'px';
+  const r=btn.getBoundingClientRect(),h=m.offsetHeight,w=m.offsetWidth;
+  m.style.left=Math.min(r.left,innerWidth-w-8)+'px';
+  // under the button, or above it when there's no room below (the song strip is at the bottom)
+  m.style.top=(r.bottom+4+h>innerHeight-8?r.top-4-h:r.bottom+4)+'px';
   openRowMenu=m;
 }
 function renderLibList(){
@@ -507,7 +511,7 @@ function buildDetailsModal(){
   const close=()=>{ov.hidden=true;syncMeta();LY.meta.focus()};
   done.addEventListener('click',close);
   ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});
-  ov.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'||(e.key==='Enter'&&e.target.tagName==='INPUT'))close()});
+  ov.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'||(e.key==='Enter'&&e.target.tagName==='INPUT')){e.preventDefault();close()}}); // preventDefault: or the Enter also clicks the title button that gets focus, reopening this
   [t,a].forEach(i=>i.addEventListener('input',syncMeta));
 }
 function openDetails(){closePops(null);LY.modal.hidden=false;const t=lq('#titleIn');t.focus();t.select()}
@@ -516,5 +520,5 @@ function syncMeta(){
   const t=lq('#titleIn').value.trim(),a=lq('#authorIn').value.trim();
   const tt=LY.meta.querySelector('.ly-meta-t'),aa=LY.meta.querySelector('.ly-meta-a');
   tt.textContent=t||'Untitled groove';tt.classList.toggle('ly-ph',!t);
-  aa.textContent=a;aa.hidden=!a;
+  aa.textContent=a||'Add an author';aa.classList.toggle('ly-ph',!a);
 }
