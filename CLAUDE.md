@@ -61,11 +61,13 @@ loaded untouched alongside `abc2svg-1.js` + `jsmidgen.js`). Bridge points:
   popovers get a ‹ Back button). Centered in the top bar on desktop, a fixed
   bottom bar at ≤900px. No Edit/View switch: the "Hide grid" tab on the dock
   folds the grid away (`setGridHidden()`, no re-render, so the staff doesn't move).
-  In the layouts (Studio is the default) the grid has its own toolbar instead
-  (`gridExtras()` in `app/layouts.js`): fold · song sections as tabs (tap the
-  active tab for Rename/Duplicate/Move/Delete, ＋ adds) · undo/redo · ⋯
-  (Stickings row, Toms rows, Clear all notes). Metronome on/off is in the playbar.
+  In Studio (the default layout) there is nothing on top of the grid: ＋ under
+  the row labels adds Stickings/Toms (`gridExtras()` in `app/layouts.js`), and the
+  song's sections are cards under the grid, each with its own ⋯ (Rename, Duplicate,
+  Clear notes, Move, Delete); a click on the picked card's name renames it.
+  Undo/redo are ⌘Z/⌘Y. Metronome on/off is in the playbar.
   Settings (gear) is one small modal, Appearance only (`buildSettings()`).
+  Corners: one radius token, `--r` (6px); the notation `.sheet` keeps 4px.
   Popovers and menus call `keepInView()` so they never leave the screen.
 - **Theme**: chrome colors are CSS variables on `:root`; `:root[data-theme="dark"]`
   swaps them. An inline `<head>` script sets `data-theme` before first paint;

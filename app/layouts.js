@@ -138,7 +138,6 @@ function layoutCommon(){
 function syncLayout(){
   LY.metTog.classList.toggle('lit',S.met!=='off');
   const g=lq('#grooveDisp');if(g) g.textContent=S.tsNum+'/'+S.tsDen+' · '+subdivLabel();
-  if(LY.refHist) LY.refHist();
   syncMeta();
   const mx=lq('#mixBtn');if(mx) mx.classList.toggle('lit',MIX_CH.some(c=>MUTE[c.id]||MIX[c.id]!==80));
   const sr=lq('#swingR');if(sr) paintRange(sr);
@@ -158,12 +157,11 @@ function groovePanel(){
 // Practice = permutations. (Stickings are a grid row now: ＋ under the row labels.)
 function practicePanels(){ return [asPanel(lq('#pop-perm'))]; }
 
-/* ─── the grid toolbar ─── one bar on top of the grid, part of the same panel:
-   fold the grid · (Studio) the song's sections as tabs ………… undo · redo · ⋯
-   The ⋯ holds what's used now and then: the Stickings and Toms rows, and Clear.
-   It replaces the Hide grid tab, the ＋ under the row labels, the undo/redo/Clear
-   bar and (Studio) the song strip under the grid. */
+/* ─── the grid ─── nothing on top of it: the Hide grid tab (#dockTab in
+   index.html, setGridHidden) folds it away; ＋ under the row labels adds the
+   Stickings and Toms rows, and a row's label menu removes it. Undo/redo are ⌘Z/⌘Y. */
 function gridExtras(){
+  const _bg=buildGrid; buildGrid=function(){_bg();addRowBtn()};
   // The Stickings and Toms rows' label menus get "Remove row"
   const _rm=showRowMenu;
   showRowMenu=function(e,inst,lbl){
@@ -176,41 +174,28 @@ function gridExtras(){
     openRowMenu.appendChild(b);
     keepInView(openRowMenu);
   };
-  const gt=mk('div','gt');gt.id='gridTools';gt.setAttribute('role','toolbar');gt.setAttribute('aria-label','Grid');
-  const dock=lq('#dock');dock.insertBefore(gt,dock.firstChild);
-  const btn=(icon,title,fn)=>{const b=mk('button','gt-b',ico(icon));b.type='button';b.title=title;b.setAttribute('aria-label',title);b.addEventListener('click',fn);return b};
-  const left=mk('div','gt-left');
-  const fold=lq('#dockTab');fold.className='gt-b gt-fold';fold.innerHTML=ico('caret-down'); // keeps its id and listener (setGridHidden)
-  fold.setAttribute('aria-expanded',String(!gridHidden));
-  left.appendChild(fold);
-  if(LY.tabs){left.appendChild(LY.tabs);renderSong();}
-  LY.undo=btn('arrow-counter-clockwise','Undo (⌘Z)',()=>undo());
-  LY.redo=btn('arrow-clockwise','Redo (⌘Y)',()=>redo());
-  const more=btn('dots-three','More',e=>gridMenu(e,more));more.setAttribute('aria-haspopup','menu');
-  gt.append(left,LY.undo,LY.redo,more);
-  LY.refHist=()=>{LY.undo.disabled=!undoStack.length;LY.redo.disabled=!redoStack.length};
-  // cell clicks push undo without a full sync
-  document.addEventListener('pointerup',()=>setTimeout(LY.refHist));
-  document.addEventListener('keyup',LY.refHist);
+  addRowBtn();
 }
-// The grid's ⋯: the rows you can add, then Clear
-function gridMenu(e,btn){
+function addRowBtn(){
+  const seg=lq('#gridWrap .g-seg');if(!seg) return;
+  const row=mk('div','g-add-row'),b=mk('button','g-add',ico('plus'));
+  b.type='button';b.title='Add a row';b.setAttribute('aria-label','Add a row');
+  b.addEventListener('click',e=>showAddMenu(e,b));
+  row.appendChild(b);seg.appendChild(row);
+}
+function showAddMenu(e,btn){
   e.stopPropagation();
-  const was=openRowMenu&&openRowMenu.classList.contains('gt-menu');closeRowMenu();if(was) return;
-  const m=mk('div','row-menu open gt-menu');
-  [['showStick','Stickings row'],['showToms','Toms rows']].forEach(([k,nm])=>{
+  const was=openRowMenu&&openRowMenu.classList.contains('add-menu');closeRowMenu();if(was) return;
+  const m=mk('div','row-menu open add-menu');
+  [['showStick','Stickings'],['showToms','Toms']].forEach(([k,nm])=>{
     const it=mk('button','ctx-i rm-chk'+(S[k]?' on':''),`<span class="rm-ck">${ico('check')}</span><span>${nm}</span>`);it.type='button';
     it.setAttribute('role','menuitemcheckbox');it.setAttribute('aria-checked',String(!!S[k]));
     it.addEventListener('click',()=>{S[k]=!S[k];syncAll();closeRowMenu()});
     m.appendChild(it);
   });
-  m.appendChild(mk('div','rm-div'));
-  const clr=mk('button','ctx-i rm-chk','<span class="rm-ck"></span><span>Clear all notes</span>');clr.type='button';
-  clr.addEventListener('click',()=>{closeRowMenu();lq('#clearBtn').click()});
-  m.appendChild(clr);
   document.body.appendChild(m);
-  const r=btn.getBoundingClientRect();
-  m.style.left=(r.right-m.offsetWidth)+'px';m.style.top=(r.bottom+4)+'px';
+  const r=btn.getBoundingClientRect(); // the grid is near the bottom: open upward
+  m.style.left=r.left+'px';m.style.top=Math.max(8,r.top-m.offsetHeight-6)+'px';
   keepInView(m);openRowMenu=m;
 }
 
@@ -344,9 +329,8 @@ function layoutE(){
   const mxC=lq('#mixCtrl');mxC.classList.remove('m-hide');
   trayBtn(lq('#mixBtn'),'sliders-horizontal','Mixer',{caret:false});
   lq('.ly-playbar .ly-tempo').append(mk('span','ly-cap-sep'),mxC);
-  // the song's sections are tabs in the grid toolbar (gridExtras puts this box there)
-  LY.tabs=mk('div','gt-tabs');LY.tabs.setAttribute('role','tablist');LY.tabs.setAttribute('aria-label','Song sections');
-  songStrip(LY.tabs);
+  // the song's sections: a row of cards under the grid, each one edited on itself
+  songStrip(main);
   // the ⋯ menu's library is now the sidebar
   const l2=lq('#sec-library'),cap=l2.previousElementSibling,div=cap&&cap.previousElementSibling;
   [l2,cap,div].forEach(n=>n&&n.classList.add('ly-gone'));
@@ -436,7 +420,7 @@ function cardMenu(btn,items){
   m.style.left=Math.min(r.left,innerWidth-w-8)+'px';
   // under the button, or above it when there's no room below (the song strip is at the bottom)
   m.style.top=(r.bottom+4+h>innerHeight-8?r.top-4-h:r.bottom+4)+'px';
-  openRowMenu=m;
+  keepInView(m);openRowMenu=m;
 }
 function renderLibList(){
   const L=LY.libList;if(!L) return;L.innerHTML='';
@@ -466,8 +450,7 @@ function songStrip(parent){
   try{SONG=JSON.parse(localStorage.getItem(SONG_KEY)||'null')}catch(e){SONG=null}
   if(!SONG||!SONG.sections||!SONG.sections.length) SONG={active:0,sections:[{id:'s1',nm:'Verse',g:grooveOnly()}]};
   SONG.active=Math.min(SONG.active||0,SONG.sections.length-1);
-  const strip=parent.classList.contains('gt-tabs')?parent:mk('div','ly-song');
-  if(strip!==parent) parent.appendChild(strip);
+  const strip=mk('div','ly-song');parent.appendChild(strip);
   LY.song=strip;
   openSection(SONG.active,true);
   // every edit lands in the selected section
@@ -502,25 +485,28 @@ function openSection(i,first){
   renderSong();
 }
 function renderSong(){
-  if(LY.song.classList.contains('gt-tabs')) return renderTabs();
   const L=LY.song;L.innerHTML='';
-  const head=mk('div','ly-song-head',`<span class="ly-song-t">Song</span><span class="ly-song-n">${SONG.sections.length} section${SONG.sections.length>1?'s':''}</span>`);
   const row=mk('div','ly-song-row');
-  L.append(head,row);
+  if(LAYOUT!=='e') L.appendChild(mk('div','ly-song-head',`<span class="ly-song-t">Song</span><span class="ly-song-n">${SONG.sections.length} section${SONG.sections.length>1?'s':''}</span>`));
+  L.appendChild(row);
+  const n=SONG.sections.length;
   SONG.sections.forEach((sec,i)=>{
-    const c=mk('div','ly-sc'+(i===SONG.active?' on':''));c.tabIndex=0;c.setAttribute('role','button');
+    const on=i===SONG.active;
+    const c=mk('div','ly-sc'+(on?' on':''));c.tabIndex=0;c.setAttribute('role','button');
     const top=mk('div','ly-sc-top');
     const nm=mk('span','ly-sc-nm',sec.nm);
     top.append(mk('span','ly-sc-i',String(i+1)),nm);
-    const more=mk('button','ly-card-more ly-sc-more',ico('dots-three'));more.type='button';more.title='Section options';
+    const more=mk('button','ly-card-more ly-sc-more',ico('dots-three'));more.type='button';more.title=sec.nm+' options';more.setAttribute('aria-label',sec.nm+' options');
     c.append(top,mk('div','ly-sc-sheet',thumbSvg(sec.g)),more);
-    c.addEventListener('click',e=>{if(e.target.closest('.ly-sc-more')||nm.isContentEditable) return;if(i!==SONG.active) openSection(i)});
+    // a click picks the card; on the picked card, a click on its name renames it
+    c.addEventListener('click',e=>{if(e.target.closest('.ly-sc-more')||nm.isContentEditable) return;
+      if(i!==SONG.active) openSection(i); else if(e.target===nm) renameSection(nm,i)});
     c.addEventListener('keydown',e=>{if(nm.isContentEditable) return;if(e.key==='Enter'){e.preventDefault();openSection(i)}});
-    nm.addEventListener('dblclick',()=>renameSection(nm,i));
-    const n=SONG.sections.length;
+    if(!on) nm.addEventListener('dblclick',()=>renameSection(nm,i));
     more.addEventListener('click',e=>{e.stopPropagation();cardMenu(more,[
       ['Rename',()=>renameSection(nm,i)],
       ['Duplicate',()=>addSection(i,true)],
+      ['Clear notes',()=>{if(i!==SONG.active) openSection(i);lq('#clearBtn').click()}],
       ...(i>0?[['Move left',()=>moveSection(i,-1)]]:[]),
       ...(i<n-1?[['Move right',()=>moveSection(i,1)]]:[]),
       ...(n>1?[['Delete',()=>deleteSection(i),'rm-danger']]:[])])});
@@ -529,37 +515,7 @@ function renderSong(){
   const add=mk('button','ly-sc-add',ico('plus')+'<span>Section</span>');add.type='button';add.title='Add a section: a copy of the selected one, to change';
   add.addEventListener('click',()=>addSection(SONG.active,false));
   row.appendChild(add);
-  const on=row.querySelector('.ly-sc.on');if(on) on.scrollIntoView({block:'nearest',inline:'nearest'});
-}
-// Studio: the sections as tabs over the grid. A tap picks one; a tap on the one
-// that's picked opens its menu (Rename, Duplicate, Move, Delete); double-click renames.
-function renderTabs(){
-  const L=LY.song;L.innerHTML='';
-  const n=SONG.sections.length;
-  SONG.sections.forEach((sec,i)=>{
-    const on=i===SONG.active;
-    const tb=mk('div','gt-tab'+(on?' on':''));tb.tabIndex=0;tb.setAttribute('role','tab');tb.setAttribute('aria-selected',String(on));
-    const nm=mk('span','gt-tab-t',sec.nm);tb.appendChild(nm);
-    tb.title=on?'Section options':'Edit '+sec.nm;
-    const act=()=>{
-      if(nm.isContentEditable) return;
-      if(!on){openSection(i);return}
-      cardMenu(tb,[['Rename',()=>renameSection(nm,i)],['Duplicate',()=>addSection(i,true)],
-        ...(i>0?[['Move left',()=>moveSection(i,-1)]]:[]),...(i<n-1?[['Move right',()=>moveSection(i,1)]]:[]),
-        ...(n>1?[['Delete',()=>deleteSection(i),'rm-danger']]:[])]);
-    };
-    tb.addEventListener('click',e=>{e.stopPropagation();act()});
-    tb.addEventListener('keydown',e=>{if(nm.isContentEditable) return;if(e.key==='Enter'||e.key===' '){e.preventDefault();act()}});
-    nm.addEventListener('dblclick',()=>renameSection(nm,i));
-    L.appendChild(tb);
-  });
-  // ＋ sits after the tabs, outside their scroll, so it's always in reach
-  if(!LY.tabAdd&&L.parentNode){
-    const add=mk('button','gt-b gt-tab-add',ico('plus'));add.type='button';add.title='Add a section';add.setAttribute('aria-label','Add a section');
-    add.addEventListener('click',()=>addSection(SONG.active,false));
-    L.after(add);LY.tabAdd=add;
-  }
-  const cur=L.querySelector('.gt-tab.on');if(cur) cur.scrollIntoView({block:'nearest',inline:'nearest'});
+  const cur=row.querySelector('.ly-sc.on');if(cur) cur.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 function nextSecName(){const used=SONG.sections.map(s=>s.nm);return SEC_NAMES.find(n=>!used.includes(n))||'Section '+(SONG.sections.length+1)}
 function addSection(from,dup){

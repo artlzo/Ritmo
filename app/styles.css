@@ -33,7 +33,7 @@
   --sel-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236e6e6e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --brd:#E5E5E5;--brd-lt:#F0F0F0;
   --bg:#fff;--bg-sb:#FAFAFA;--bg-c:#F2F2F2;--bg-ch:#EAEAEA;
-  --r:4px;--rs:4px; /* one corner radius across Ritmo (Arturo, 2026-12-04) */
+  --r:6px;--rs:var(--r); /* one corner radius across Ritmo: 6px, friendlier (Arturo, 2026-12-05) */
   /* Icons — one size, one weight (Phosphor Regular; play/pause are the filled pair),
      one color, in fixed square slots so they line up across bars.
      --ico-xs is only for chevrons that point at a menu or fold (indicators, not buttons). */
@@ -269,7 +269,7 @@ body.perm-on .g-meas-add{visibility:hidden} /* keeps its space, so the grid stay
    Both gutters reserved so the sheet stays centered on the same axis as the grid. */
 .desk{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;padding:48px 24px 0;background:var(--desk);overflow:auto;scrollbar-gutter:stable both-edges;-webkit-overflow-scrolling:touch}
 /* the sheet: as wide as the music (at least a page), runs down under the dock */
-.sheet{flex:1 0 auto;width:min(800px,100%);padding:64px 76px 80px;background:#fff;box-shadow:var(--sh-sheet);border-radius:var(--r) var(--r) 0 0} /* always white paper, in both themes */
+.sheet{flex:1 0 auto;width:min(800px,100%);padding:64px 76px 80px;background:#fff;box-shadow:var(--sh-sheet);border-radius:4px 4px 0 0} /* always white paper (its corners stay 4px: never restyle the notation), in both themes */
 /* abc2svg emits one <svg> per staff line — stack them (side by side puts a clef mid-line) */
 .sheet svg{display:block;margin:0 auto;height:auto;max-width:100%}
 
@@ -748,39 +748,6 @@ body.grid-hidden .ly-gridbar{display:none}
 /* abc2svg draws each staff line's closing barline ON the svg's right edge; don't clip it */
 #notArea svg{overflow:visible}
 
-/* ─── GRID TOOLBAR ─── (app/layouts.js gridExtras) the grid panel's own top bar,
-   no line under it: fold · (Studio) section tabs ………… undo · redo · ⋯ */
-.lay .dock{flex-direction:column;align-items:center;padding:0 0 16px}
-.lay .dock>.grid-outer{max-width:calc(100% - 48px)}
-.lay .grid-wrap{padding-top:8px}
-.lay .grid-wrap:has(.g-meas-x){padding-top:26px} /* room for each measure's ✕ only when there is one */
-body.grid-hidden.lay .dock{padding:0;border-top-color:var(--brd);box-shadow:var(--sh-dock)}
-.gt{align-self:stretch;display:flex;align-items:center;gap:2px;height:48px;padding:0 var(--sp-3);flex-shrink:0}
-.gt-left{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-1)}
-.gt-b{display:inline-flex;align-items:center;justify-content:center;width:var(--ico-slot);height:var(--ico-slot);padding:0;border:0;border-radius:var(--r);background:transparent;color:var(--ico-c);cursor:pointer;flex-shrink:0;transition:background .12s,color .12s}
-.gt-b .ph{font-size:var(--ico)}
-.gt-b:hover:not(:disabled){background:var(--hov-soft);color:var(--pri)}
-.gt-b:disabled{color:var(--fnt);cursor:default}
-.gt-fold .ph{transition:transform .15s}
-body.grid-hidden .gt-fold .ph{transform:rotate(-90deg)}
-/* the song's sections: text tabs; the picked one is the gray pill */
-.gt-tabs{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none}
-.gt-tabs::-webkit-scrollbar{display:none}
-.gt-tab{flex-shrink:0;display:flex;align-items:center;height:var(--ico-slot);padding:0 var(--sp-3);border-radius:var(--r);font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--mut);cursor:pointer;white-space:nowrap;outline:none;transition:background .12s,color .12s}
-.gt-tab:hover{color:var(--pri)}
-.gt-tab.on{background:var(--bg-c);color:var(--pri)}
-.gt-tab:focus-visible{box-shadow:0 0 0 2px var(--brd-h)}
-.gt-tab-t{border-radius:var(--rs);outline:none}
-.gt-tab-t[contenteditable="true"]{background:var(--surf);box-shadow:0 0 0 2px var(--surf),0 0 0 3px var(--brd-h);cursor:text}
-.lay button.gt-b:focus{outline:none}
-.lay button.gt-b:focus-visible{outline:2px solid var(--brd-h);outline-offset:2px}
-@media(max-width:900px){
-  .gt{height:52px;padding:0 var(--sp-2)}
-  .lay .dock,.lay-e .dock{align-items:stretch;padding:0 0 12px}
-  .lay .dock>.grid-outer{max-width:none;width:auto;margin:0 14px}
-  .gt-tab{padding:0 10px}
-}
-
 /* ─── SETTINGS ─── one small modal (app/layouts.js buildSettings) */
 .ly-settings{width:360px}
 .ly-settings .seg{margin:0}
@@ -788,3 +755,10 @@ body.grid-hidden .gt-fold .ph{transform:rotate(-90deg)}
 
 /* every popover and menu fits the screen (keepInView() nudges them back inside) */
 .pop{max-width:calc(100vw - 16px)}
+
+/* ─── SECTION CARDS ─── (Studio) every card has its own ⋯ (Rename, Duplicate,
+   Clear notes, Move, Delete); on the picked card, a click on the name renames it */
+.lay-e .ly-sc .ly-sc-more{opacity:1;width:var(--ico-slot);height:24px;top:4px;right:4px;background:transparent;color:var(--ico-c)}
+.lay-e .ly-sc .ly-sc-more:hover,.lay-e .ly-sc .ly-sc-more:focus-visible{background:var(--hov-soft);color:var(--pri)}
+.lay-e .ly-sc-top{padding-right:var(--ico-slot)}
+.ly-sc.on .ly-sc-nm:not([contenteditable="true"]){cursor:text}
