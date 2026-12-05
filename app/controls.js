@@ -89,7 +89,8 @@ function syncControls(){
   set('tsDenSel',el=>el.value=S.tsDen);
   set('subdivDisp',el=>el.textContent=subdivLabel());
   const vf=valFeelFor(S.div);
-  document.querySelectorAll('#segNote .seg-b').forEach(b=>b.classList.toggle('on',+b.dataset.val===vf[0]));
+  document.querySelectorAll('#segNote .seg-b').forEach(b=>{b.classList.toggle('on',+b.dataset.val===vf[0]);
+    const fits=divFits(divFor(+b.dataset.val,vf[1]));b.disabled=!fits;b.title=fits?'':(vf[1]==='triplet'?'Triplets of this value':'This value')+" doesn't fit a 1/"+S.tsDen+' beat';});
   document.querySelectorAll('#segFeel .seg-b').forEach(b=>b.classList.toggle('on',b.dataset.feel===vf[1]));
   const on=S.met!=='off';
   set('metTog',el=>el.checked=on);

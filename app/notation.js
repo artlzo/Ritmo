@@ -109,6 +109,32 @@ function joinMeasureLines(abc,mpl){
   }
   return lines.join('\n');
 }
+// The engine's ABC for a groove, one measure per line. Rendered a measure at a
+// time and joined back up, because the engine's beaming counts groups from the
+// start of the GROOVE, not of the measure (groove_utils.js:1793): when a
+// measure isn't a whole number of groups (5/8, 7/8, 7/16…) measure 2 onward
+// gets shifted beams and a Stickings voice that's too short, so abc2svg drops
+// barlines and wraps lines mid-measure. Meters shorter than 4/4 also come out
+// two measures per line, which joinMeasureLines would then pair up again.
+// For a single measure, and for 4/4, this is the engine's output unchanged.
+function grooveABC(gd,width){
+  const full=GU.createABCFromGrooveData(gd,width),n=gd.numberOfMeasures,per=gd.notesPerMeasure;
+  if(!(n>1)) return full;
+  const split=abc=>{const i=abc.search(/^V:/m);return {head:abc.slice(0,i),blocks:abc.slice(i).split(/^(?=V:)/m)}};
+  const isDir=l=>/^V:|^%|^[A-Za-z]:/.test(l);
+  const f=split(full),bodies=f.blocks.map(()=>[]);
+  for(let m=0;m<n;m++){
+    const cut=a=>a&&a.slice(m*per,(m+1)*per);
+    const one=Object.assign(Object.create(Object.getPrototypeOf(gd)),gd,{numberOfMeasures:1,
+      sticking_array:cut(gd.sticking_array),hh_array:cut(gd.hh_array),snare_array:cut(gd.snare_array),
+      kick_array:cut(gd.kick_array),toms_array:(gd.toms_array||[]).map(cut)});
+    const b=split(GU.createABCFromGrooveData(one,width)).blocks;
+    if(b.length!==f.blocks.length) return full;
+    b.forEach((blk,k)=>bodies[k].push(blk.split('\n').filter(l=>l.trim()&&!isDir(l)).join(' ').replace(/\|+\s*$/,'')));
+  }
+  return f.head+f.blocks.map((blk,k)=>blk.split('\n').filter(l=>isDir(l)).join('\n')+'\n'+
+    bodies[k].map((s,m)=>s+(m<n-1?'|':'||')).join('\n')+'\n').join('');
+}
 // The engine sets the title close over the first staff (the beams almost touch
 // it). With a title, give the music more room below the header: a %%musicspace
 // just before K: (the end of the header) wins over any the engine set earlier.
@@ -121,7 +147,7 @@ function renderNotation(){
     let abc;
     if(permActive()) abc=permutationABC();
     else{
-      abc=GU.createABCFromGrooveData(GU.getGrooveDataFromUrlString(stateToGrooveUrl()),notationWidth());
+      abc=grooveABC(GU.getGrooveDataFromUrlString(stateToGrooveUrl()),notationWidth());
       abc=joinMeasureLines(abc,measuresPerLine());
     }
     abc=titleSpace(abc);

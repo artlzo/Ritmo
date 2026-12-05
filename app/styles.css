@@ -209,7 +209,8 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,s
 .seg{display:flex;gap:2px;height:var(--ctl-h);padding:3px;background:var(--bg-c);border-radius:var(--r);margin-bottom:var(--sp-2)}
 .seg:last-child{margin-bottom:0}
 .seg-b{flex:1;border:none;background:transparent;font-family:inherit;font-weight:var(--fw-medium);font-size:var(--fs-sm);color:var(--sec);padding:0 var(--sp-2);border-radius:var(--rs);cursor:pointer;white-space:nowrap;transition:all .1s}
-.seg-b:hover:not(.on){background:var(--hov-soft)}
+.seg-b:hover:not(.on):not(:disabled){background:var(--hov-soft)}
+.seg-b:disabled{color:var(--fnt);cursor:default}
 .seg-b.on{background:var(--seg-on);color:var(--seg-on-ink);box-shadow:var(--seg-on-sh)}
 /* stacked popover action list */
 .pop-acts{display:flex;flex-direction:column;margin:0 calc(-1 * var(--row-px))} /* rows' text lines up with the popover title; the hover fill bleeds into the padding */
